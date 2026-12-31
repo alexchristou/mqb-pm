@@ -1,2 +1,22 @@
-include ':app', ':aauto-sdk'
-project(':aauto-sdk').projectDir = new File('lib/aauto-sdk')
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url = 'https://jitpack.io'
+            content { includeGroupByRegex 'com\\.github\\..*' }
+        }
+    }
+}
+
+rootProject.name = 'mqb-pm'
+include ':app', ':imagelistpreference'
+project(':imagelistpreference').projectDir = file('lib/imagelistpreference')

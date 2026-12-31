@@ -8,3 +8,8 @@ captures/
 .externalNativeBuild/
 .cxx/
 google-services.json
+
+.kotlin/
+
+# Contains code extracted from Google apps, see app/libs/README.md
+app/libs/aauto-sdk.aar

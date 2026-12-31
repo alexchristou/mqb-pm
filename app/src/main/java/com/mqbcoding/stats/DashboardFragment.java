@@ -22,10 +22,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.preference.PreferenceManager;
-import android.support.annotation.Nullable;
-import android.support.constraint.ConstraintLayout;
-import android.support.v4.content.ContextCompat;
-import android.support.v4.content.LocalBroadcastManager;
+import androidx.annotation.Nullable;
+import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -722,7 +722,7 @@ public class DashboardFragment extends CarFragment {
     }
 
     private void setupBackground(String newBackground) {
-        int resId = getResources().getIdentifier(newBackground, "drawable", getContext().getPackageName());
+        int resId = CarUtils.getDrawableId(getContext(), newBackground);
         if (resId != 0) {
             Drawable wallpaperImage = ContextCompat.getDrawable(getContext(), resId);
             rootView.setBackground(wallpaperImage);
@@ -1042,8 +1042,13 @@ public class DashboardFragment extends CarFragment {
     private void startTorque() {
         Intent intent = new Intent();
         intent.setClassName("org.prowl.torque", "org.prowl.torque.remote.TorqueService");
-        getContext().startService(intent);
-        Log.d(TAG, "Torque start");
+        try {
+            getContext().startService(intent);
+            Log.d(TAG, "Torque start");
+        } catch (IllegalStateException | SecurityException e) {
+            // Torque is optional, and Android may refuse to start it from the background.
+            Log.w(TAG, "Unable to start Torque", e);
+        }
 
         boolean successfulBind = getContext().bindService(intent, torqueConnection, 0);
         if (successfulBind) {
@@ -1369,7 +1374,10 @@ public class DashboardFragment extends CarFragment {
                     switch (selectedBackground) {
                         case "background_incar_dots":
                         case "background_incar_skoda2":
-                            int resId = getResources().getIdentifier(selectedBackground, "drawable", getContext().getPackageName());
+                            int resId = CarUtils.getDrawableId(getContext(), selectedBackground);
+                            if (resId == 0) {
+                                break;
+                            }
                             Drawable wallpaperImage = ContextCompat.getDrawable(getContext(),resId);
 
                             wallpaperImage.setColorFilter(new LightingColorFilter(parsedColor, Color.parseColor("#010101")));
@@ -2905,9 +2913,10 @@ public class DashboardFragment extends CarFragment {
 
         Log.d(TAG, "icon: " + icon + " iconDrawableName: " + iconDrawableName);
 
-        int resId = getResources().getIdentifier(iconDrawableName, "drawable", getContext().getPackageName());
-        Drawable iconDrawable = ContextCompat.getDrawable(getContext(),resId);
-        int resIdEmpty = getResources().getIdentifier("ic_none", "drawable", getContext().getPackageName());
+        int resId = CarUtils.getDrawableId(getContext(), iconDrawableName);
+        // A missing icon must not take the whole dashboard down.
+        Drawable iconDrawable = resId == 0 ? null : ContextCompat.getDrawable(getContext(), resId);
+        int resIdEmpty = R.drawable.ic_none;
 
         TypedArray typedArray = getContext().getTheme().obtainStyledAttributes(new int[]{R.attr.themedEmptyDialBackground});
         int emptyBackgroundResource = typedArray.getResourceId(0, 0);

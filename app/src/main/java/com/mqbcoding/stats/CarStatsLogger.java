@@ -49,6 +49,7 @@ public class CarStatsLogger implements CarStatsClient.Listener {
     }
 
     private boolean mIsEnabled;
+    private final Context mContext;
     private final String mPrefix;
     private final CarStatsClient mCarStatsClient;
     private GZIPOutputStream mLogStream;
@@ -61,6 +62,7 @@ public class CarStatsLogger implements CarStatsClient.Listener {
 
     public CarStatsLogger(Context context, CarStatsClient statsClient, Handler handler, String prefix) {
         super();
+        mContext = context.getApplicationContext();
         mHandler = handler;
         mPrefix = prefix;
         mCarStatsClient = statsClient;
@@ -137,8 +139,13 @@ public class CarStatsLogger implements CarStatsClient.Listener {
         schemaNeedsUpdate = true;
     }
 
-    public static File getLogsDir() throws IOException {
-        File logsDir = new File(Environment.getExternalStorageDirectory(), "CarLogs");
+    /** App-specific storage: needs no permission, and is removed when the app is uninstalled. */
+    public static File getLogsDir(Context context) throws IOException {
+        File baseDir = context.getExternalFilesDir(null);
+        if (baseDir == null) {
+            throw new IOException("External storage is not available");
+        }
+        File logsDir = new File(baseDir, "CarLogs");
         if (!logsDir.exists()) {
             if (!logsDir.mkdirs()) {
                 Log.e(TAG, "Failed to create CarLogs folder: " + logsDir.getAbsolutePath());
@@ -148,8 +155,8 @@ public class CarStatsLogger implements CarStatsClient.Listener {
         return logsDir;
     }
 
-    public static File getSchemaFile() throws IOException {
-        return new File(getLogsDir(), "schema.json");
+    public static File getSchemaFile(Context context) throws IOException {
+        return new File(getLogsDir(context), "schema.json");
     }
 
     private synchronized void createLogStream() throws IOException {
@@ -165,7 +172,7 @@ public class CarStatsLogger implements CarStatsClient.Listener {
         }
 
         String formattedDate = LOG_FILENAME_DATE_FORMAT.format(new Date());
-        mLogFile = new File(getLogsDir(), mPrefix + "-" + formattedDate + ".log.gz");
+        mLogFile = new File(getLogsDir(mContext), mPrefix + "-" + formattedDate + ".log.gz");
         mLogStream = new GZIPOutputStream(new FileOutputStream(mLogFile));
         mLogWriter = new OutputStreamWriter(mLogStream,
                 StandardCharsets.UTF_8);
@@ -175,7 +182,7 @@ public class CarStatsLogger implements CarStatsClient.Listener {
     private void updateSchema() throws IOException {
         Log.d(TAG, "Updating schema...");
         Map<String, Object> schema = null;
-        File schemaFile = getSchemaFile();
+        File schemaFile = getSchemaFile(mContext);
         Type type = new TypeToken<Map<String, Object>>(){}.getType();
         if (schemaFile.exists()) {
             schema = mGson.fromJson(Files.asCharSource(schemaFile, StandardCharsets.UTF_8).read(),

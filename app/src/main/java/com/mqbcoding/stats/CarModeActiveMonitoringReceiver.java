@@ -9,7 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.SystemClock;
-import android.support.annotation.RequiresApi;
+import androidx.annotation.RequiresApi;
 import android.util.Log;
 @RequiresApi(26)
 public class CarModeActiveMonitoringReceiver extends BroadcastReceiver {
@@ -31,7 +31,8 @@ public class CarModeActiveMonitoringReceiver extends BroadcastReceiver {
     }
     private void scheduleAlarm(Context context) {
         Intent intent = new Intent(context, CarModeActiveMonitoringReceiver.class);
-        PendingIntent alarmIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent alarmIntent = PendingIntent.getBroadcast(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         AlarmManager mgr = (AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
         assert mgr != null;
         mgr.setWindow(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + INTERVAL_MS / 2,

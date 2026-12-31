@@ -1,15 +1,29 @@
 package com.mqbcoding.stats;
 
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
-import android.support.annotation.ColorRes;
-import android.support.annotation.DrawableRes;
-import android.support.v4.content.ContextCompat;
+import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
+import androidx.core.content.ContextCompat;
 import android.util.DisplayMetrics;
 
 public class CarUtils {
+    /**
+     * Finds a drawable by name, or returns 0 if there is none.
+     *
+     * The lookup uses the package that owns the resources. That can differ from
+     * Context.getPackageName() when a tool has renamed the installed package.
+     */
+    @DrawableRes
+    static int getDrawableId(Context context, String name) {
+        Resources resources = context.getResources();
+        return resources.getIdentifier(name, "drawable",
+                resources.getResourcePackageName(R.drawable.ic_none));
+    }
+
     public static Bitmap getCarBitmap(Context context, @DrawableRes int id, @ColorRes int tint, int size) {
         Drawable drawable = context.getResources().getDrawable(id, context.getTheme());
         return getCarBitmap(context, drawable, tint, size);

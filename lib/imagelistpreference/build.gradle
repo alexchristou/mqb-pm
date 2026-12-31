@@ -1,0 +1,21 @@
+// Source of com.austingreco:image-list-preference:1.0.0, which was only on jcenter.
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'com.austingreco.imagelistpreference'
+    compileSdk = 36
+    defaultConfig {
+        minSdk = 23
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.cardview:cardview:1.0.0'
+    implementation 'androidx.annotation:annotation:1.9.1'
+}

@@ -13,7 +13,7 @@ import android.preference.Preference;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceManager;
 import android.preference.SwitchPreference;
-import android.support.annotation.Nullable;
+import androidx.annotation.Nullable;
 import android.util.Log;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
@@ -64,7 +64,7 @@ public class SettingsFragment extends PreferenceFragment {
             new SharedPreferences.OnSharedPreferenceChangeListener() {
         @Override
         public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-            if (key.equals(SettingsActivity.PREF_LOCATION)) {
+            if (SettingsActivity.PREF_LOCATION.equals(key)) {
                 SwitchPreference useGeocoding = (SwitchPreference) findPreference(SettingsActivity.PREF_LOCATION);
                 useGeocoding.setChecked(sharedPreferences.getBoolean(SettingsActivity.PREF_LOCATION, false));
             }
@@ -72,7 +72,7 @@ public class SettingsFragment extends PreferenceFragment {
     };
 
     private List<File> findLogs() throws IOException {
-        File logDir = CarStatsLogger.getLogsDir();
+        File logDir = CarStatsLogger.getLogsDir(getActivity());
         List<File> files = new ArrayList<>();
         for (File f: logDir.listFiles()) {
             if (f.getName().endsWith(".log.gz")) {
@@ -233,7 +233,7 @@ public class SettingsFragment extends PreferenceFragment {
         Preference statsLoggerPref = findPreference(CarStatsLogger.PREF_ENABLED);
         try {
             statsLoggerPref.setSummary(
-                    getString(R.string.pref_stats_logging_summary, CarStatsLogger.getLogsDir()));
+                    getString(R.string.pref_stats_logging_summary, CarStatsLogger.getLogsDir(getActivity())));
             statsLoggerPref.setEnabled(true);
         } catch (IOException e) {
             statsLoggerPref.setSummary(

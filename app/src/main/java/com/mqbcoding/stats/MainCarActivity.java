@@ -6,10 +6,10 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.preference.PreferenceManager;
-import android.support.v4.app.Fragment;
-import android.support.v4.app.FragmentManager;
-import android.support.v4.app.FragmentTransaction;
-import android.support.v7.app.ActionBar;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
+import androidx.appcompat.app.ActionBar;
 import android.util.Log;
 import android.view.View;
 
@@ -111,7 +111,7 @@ public class MainCarActivity extends CarActivity {
         String readedBackground = preferences.getString("selectedBackground", "Black");
         if (!readedBackground.equals(selectedBackground)) {
             selectedBackground = readedBackground;
-            int resId = getResources().getIdentifier(selectedBackground, "drawable", this.getPackageName());
+            int resId = CarUtils.getDrawableId(this, selectedBackground);
             if (resId != 0) {
                 Drawable wallpaperImage = getResources().getDrawable(resId);
                 View container = findViewById(R.id.fragment_container);

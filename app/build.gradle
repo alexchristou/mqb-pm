@@ -1,73 +1,98 @@
-apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android-extensions'
-apply plugin: 'kotlin-android'
+plugins {
+    id 'com.android.application'
+}
 
 def versionMajor = 0
-def versionMinor = 88
+def versionMinor = 89
 def versionPatch = 0
 
+// Release signing lives outside git. Point -PsigningProperties at another file to override.
+def signingFile = file(findProperty('signingProperties') ?: "$rootDir/../signing/keystore.properties")
+def signingProps = new Properties()
+if (signingFile.exists()) {
+    signingFile.withInputStream { signingProps.load(it) }
+}
+
 android {
-    compileSdkVersion 28
-    buildToolsVersion '27.0.3'
+    namespace = 'com.mqbcoding.stats'
+    compileSdk = 36
+
     defaultConfig {
-        applicationId "com.mqbcoding.stats"
-        minSdkVersion 22
-        targetSdkVersion 28
-        versionCode versionMajor * 100 + versionMinor * 10 + versionPatch
-        versionName "${versionMajor}.${versionMinor}.${versionPatch}"
+        applicationId = 'com.mqbcoding.stats'
+        minSdk = 23
+        targetSdk = 35
+        versionCode = versionMajor * 100 + versionMinor * 10 + versionPatch
+        versionName = "${versionMajor}.${versionMinor}.${versionPatch}"
+    }
+    buildFeatures {
+        buildConfig = true
+        resValues = true
+        aidl = true
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    signingConfigs {
+        if (signingFile.exists()) {
+            release {
+                storeFile = new File(signingFile.parentFile, signingProps['storeFile'])
+                storePassword = signingProps['storePassword']
+                keyAlias = signingProps['keyAlias']
+                keyPassword = signingProps['keyPassword']
+            }
+        }
     }
     buildTypes {
         debug {
-            versionNameSuffix ".debug"
-            resValue "string", "app_version",
-                    "${defaultConfig.versionName}${versionNameSuffix}"
+            versionNameSuffix = '.debug'
+            resValue 'string', 'app_version', "${defaultConfig.versionName}.debug"
         }
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            resValue "string", "app_version",
-                    "${defaultConfig.versionName}"
+            // Off on purpose: icons are looked up by name and the Android Auto SDK is loaded by
+            // reflection, so shrinking could remove things that are in use.
+            minifyEnabled = false
+            shrinkResources = false
+            signingConfig = signingConfigs.findByName('release')
+            resValue 'string', 'app_version', "${defaultConfig.versionName}"
         }
+    }
+    lint {
+        lintConfig = file('lint.xml')
     }
 }
 
-configurations.all {
+configurations.configureEach {
     exclude group: 'com.google.guava', module: 'guava-jdk5'
 }
 
-configurations {
-    cleanedAnnotations
-    compile.exclude group: 'org.jetbrains' , module:'annotations'
-}
-
 dependencies {
-    // Replaced with updated SDK from "https://github.com/cupral/aauto-sdk.git" (as git-submodule)
-    //implementation 'com.github.martoreto:aauto-sdk:v4.7'
+    constraints {
+        // 1.0.0 shares its namespace with vectordrawable, which current build tools reject
+        implementation 'androidx.vectordrawable:vectordrawable-animated:1.1.0'
+    }
 
-    implementation 'com.github.martoreto:aauto-vex-base:v4.4'
+    implementation files('libs/aauto-sdk.aar')
+    implementation project(':imagelistpreference')
+    implementation('com.github.martoreto:aauto-vex-base:v4.4') {
+        exclude group: 'com.github.martoreto', module: 'aauto-sdk'
+    }
+
     implementation 'com.jjoe64:graphview:4.2.2'
-    implementation 'com.google.apis:google-api-services-bigquery:v2-rev377-1.22.0' exclude module: 'httpclient'
-    implementation 'com.google.api-client:google-api-client-android:1.22.0' exclude module: 'httpclient'
-    implementation 'com.github.christophesmet:android_maskable_layout:v1.3.1'
-    implementation 'com.google.http-client:google-http-client-gson:1.22.0' exclude module: 'httpclient'
-    implementation 'com.android.support:appcompat-v7:28.0.0'
-    implementation 'com.android.support:cardview-v7:28.0.0'
-    implementation 'com.android.support.constraint:constraint-layout:1.1.3'
-    implementation 'com.android.support:design:28.0.0'
-    implementation 'com.github.anastr:speedviewlib:1.4.0'
-    implementation 'com.austingreco:image-list-preference:1.0.0'
+    implementation 'com.github.anastr:SpeedView:v1.4.0'
 
+    // 1.0.x are the AndroidX releases of support library 28, so UI behaviour stays the same.
+    implementation 'androidx.appcompat:appcompat:1.0.2'
+    implementation 'androidx.cardview:cardview:1.0.0'
+    implementation 'androidx.constraintlayout:constraintlayout:1.1.3'
+    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
+    implementation 'com.google.android.material:material:1.0.0'
+
+    // Only used by the optional BigQuery log upload.
+    implementation('com.google.apis:google-api-services-bigquery:v2-rev377-1.22.0') { exclude module: 'httpclient' }
+    implementation('com.google.api-client:google-api-client-android:1.22.0') { exclude module: 'httpclient' }
+    implementation('com.google.http-client:google-http-client-gson:1.22.0') { exclude module: 'httpclient' }
     //noinspection GradleDependency
     implementation 'com.google.guava:guava:22.0-android'
-    implementation 'com.google.android.gms:play-services-auth:16.0.1'
-    implementation 'com.google.android.gms:play-services-identity:16.0.0'
-    implementation 'com.android.support:support-v4:28.0.0'
-
-    testImplementation 'junit:junit:4.12'
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
-}
-
-//apply plugin: 'com.google.gms.google-services'
-repositories {
-    mavenCentral()
+    implementation 'com.google.android.gms:play-services-auth:20.7.0'
 }

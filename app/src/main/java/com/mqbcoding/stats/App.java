@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.os.Environment;
 import android.preference.PreferenceManager;
 import android.util.Log;
 
@@ -71,20 +70,21 @@ public class App extends Application {
 
     private void createCrashDump(Thread t, Throwable e) {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMddHH_mm_ss");
-        String path = Environment.getExternalStorageDirectory() + "/CarLogs/";
-        String fullName = path + "crashlog_" + sdf.format(new Date()) + ".log";
-        File file = new File (fullName);
-        FileWriter writer;
+        // Whatever goes wrong here, the original handler below must still run.
         try {
-            writer = new FileWriter(file);
+            File file = new File(CarStatsLogger.getLogsDir(this),
+                    "crashlog_" + sdf.format(new Date()) + ".log");
+            FileWriter writer = new FileWriter(file);
             writer.write("EXCEPTION OCCURRED ON " + Calendar.getInstance().getTime() + "!\n");
             writer.write(getStackTrace(e));
             writer.write("-----\n");
             writer.close();
-        } catch (Exception ex) {
-            Log.e("App", "uncaughtException: " + e.getLocalizedMessage());
+        } catch (Throwable ex) {
+            Log.e("App", "Could not save the crash log", ex);
         }
-        defaultExceptionHandler.uncaughtException(t, e);
+        if (defaultExceptionHandler != null) {
+            defaultExceptionHandler.uncaughtException(t, e);
+        }
     }
 
     private static String getStackTrace(Throwable ex) {

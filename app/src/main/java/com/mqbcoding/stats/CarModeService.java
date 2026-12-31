@@ -8,7 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
-import android.support.annotation.CallSuper;
+import android.os.Build;
+import androidx.annotation.CallSuper;
 
 public abstract class CarModeService extends Service {
 
@@ -21,7 +22,11 @@ public abstract class CarModeService extends Service {
 
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction(UiModeManager.ACTION_EXIT_CAR_MODE);
-        registerReceiver(mBroadcastReceiver, intentFilter);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(mBroadcastReceiver, intentFilter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(mBroadcastReceiver, intentFilter);
+        }
 
     }
 

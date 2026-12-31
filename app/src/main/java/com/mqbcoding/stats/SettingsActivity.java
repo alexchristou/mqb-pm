@@ -9,15 +9,16 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.provider.Settings;
-import android.support.annotation.NonNull;
-import android.support.v4.app.ActivityCompat;
-import android.support.v4.content.ContextCompat;
-import android.support.v7.app.AlertDialog;
-import android.support.v7.app.AppCompatActivity;
-import android.support.v7.widget.Toolbar;
+import androidx.annotation.NonNull;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import android.text.TextUtils;
 
 import android.widget.Toast;
@@ -46,6 +47,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private GoogleAccountCredential mCredential;
     private Intent mCurrentAuthorizationIntent;
+    private boolean mPermissionsRequested;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -128,15 +130,19 @@ public class SettingsActivity extends AppCompatActivity {
         super.onResume();
 
         List<String> permissionsToRequest = new ArrayList<>();
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
-            permissionsToRequest.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            permissionsToRequest.add(Manifest.permission.POST_NOTIFICATIONS);
         }
         if (ContextCompat.checkSelfPermission(this, PERMISSION_CAR_VENDOR_EXTENSION)
                 != PackageManager.PERMISSION_GRANTED) {
             permissionsToRequest.add(PERMISSION_CAR_VENDOR_EXTENSION);
         }
-        if (!permissionsToRequest.isEmpty()) {
+        // Ask once per visit. The answer triggers onResume again, so asking every time would
+        // never end once a permission has been refused for good.
+        if (!permissionsToRequest.isEmpty() && !mPermissionsRequested) {
+            mPermissionsRequested = true;
             ActivityCompat.requestPermissions(this,
                     permissionsToRequest.toArray(new String[0]),
                     REQUEST_PERMISSIONS);
@@ -212,7 +218,7 @@ public class SettingsActivity extends AppCompatActivity {
                 }
                 break;
             case REQUEST_LOCATION_PERMISSION:
-                if (grantResults.length == 1 && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
+                if (grantResults.length > 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
                     Toast.makeText(getApplicationContext(),
                             R.string.location_permission_denied_toast, Toast.LENGTH_LONG).show();
                     SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
@@ -258,7 +264,9 @@ public class SettingsActivity extends AppCompatActivity {
             List<String> permissionsToRequest = new ArrayList<>();
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                     != PackageManager.PERMISSION_GRANTED) {
+                // Android 12 and later ignore a request for precise location on its own.
                 permissionsToRequest.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                permissionsToRequest.add(Manifest.permission.ACCESS_COARSE_LOCATION);
             }
             if (!permissionsToRequest.isEmpty()) {
                 ActivityCompat.requestPermissions(this,
