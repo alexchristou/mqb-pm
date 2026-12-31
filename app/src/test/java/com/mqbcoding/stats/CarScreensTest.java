@@ -40,10 +40,7 @@ public class CarScreensTest {
         context.getTheme().applyStyle(CarLook.themeStyle(theme), true);
         LayoutInflater inflater = LayoutInflater.from(context);
         FrameLayout container = (FrameLayout) inflater.inflate(R.layout.activity_car_main, null);
-        inflater.inflate(layout, container, true);
-        if (layout == R.layout.fragment_dashboard) {
-            container.findViewById(R.id.include_consumption).setVisibility(View.GONE);
-        }
+        inflater.inflate(layout, container.findViewById(R.id.fragment_container), true);
         return container;
     }
 
@@ -67,27 +64,28 @@ public class CarScreensTest {
     public void everyThemeDrawsTheControls() {
         for (String theme : RuntimeEnvironment.getApplication().getResources().getStringArray(R.array.Themes)) {
             for (int layout : new int[]{R.layout.fragment_dashboard, R.layout.fragment_stopwatch,
-                    R.layout.fragment_readings, R.layout.fragment_credits}) {
+                    R.layout.fragment_readings, R.layout.fragment_exlap_item_details}) {
                 place(car(theme, layout), WIDTH, HEIGHT);
             }
         }
     }
 
+    /** The line that was drawn under the old title is gone from every background. */
     @Test
-    public void buttonsAreLargeAndDoNotOverlapTheName() throws Exception {
-        for (int width : new int[]{800, 960, 1280}) {
-            FrameLayout view = car("Skoda vRS", R.layout.fragment_dashboard);
-            TextView title = view.findViewById(R.id.textTitle);
-            title.setText("Performance monitor 1");
-            font(view, CarLook.typeface(view.getContext(), "skoda"));
-            place(view, width, HEIGHT);
-            View left = view.findViewById(R.id.imageButton2);
-            View right = view.findViewById(R.id.imageButton3);
-            assertEquals(76, left.getHeight());
-            assertEquals(76, right.getWidth());
-            assertTrue(title.getLeft() >= left.getRight() && title.getRight() <= right.getLeft());
-            if (width == WIDTH) {
-                Screens.save("car-dashboard", view);
+    public void noBackgroundHasTheLine() {
+        Context context = RuntimeEnvironment.getApplication();
+        for (String name : context.getResources().getStringArray(R.array.backgrounds)) {
+            android.graphics.Bitmap picture = ((android.graphics.drawable.BitmapDrawable)
+                    CarLook.background(context, name)).getBitmap();
+            for (int y = 1; y < 40; y++) {
+                int above = 0, here = 0, below = 0;
+                for (int x = 300; x < 500; x++) {
+                    above += android.graphics.Color.green(picture.getPixel(x, y - 1));
+                    here += android.graphics.Color.green(picture.getPixel(x, y));
+                    below += android.graphics.Color.green(picture.getPixel(x, y + 1));
+                }
+                assertTrue(name + " row " + y + ": " + above / 200 + " " + here / 200 + " " + below / 200,
+                        here - Math.max(above, below) < 200 * 25);
             }
         }
     }
@@ -112,7 +110,7 @@ public class CarScreensTest {
     }
 
     @Test
-    public void readingsAndCreditsFit() throws Exception {
+    public void readingsFit() throws Exception {
         FrameLayout view = car("Skoda vRS", R.layout.fragment_readings);
         view.findViewById(R.id.lvEmpty).setVisibility(View.VISIBLE);
         view.findViewById(R.id.lvItems).setVisibility(View.GONE);
@@ -130,11 +128,5 @@ public class CarScreensTest {
                 new int[]{R.id.tvName, R.id.tvValue, R.id.tvUnit}));
         place(view, WIDTH, HEIGHT);
         Screens.save("car-readings", view);
-
-        view = car("Skoda vRS", R.layout.fragment_credits);
-        place(view, WIDTH, HEIGHT);
-        Screens.save("car-credits", view);
-        View names = view.findViewById(R.id.textView7);
-        assertTrue(((TextView) names).getLayout().getHeight() <= names.getHeight());
     }
 }

@@ -47,8 +47,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
         setPreferencesFromResource(SettingsScreen.valueOf(requireArguments().getString(ARG_SCREEN)).xml, rootKey);
 
-        onClick("ui_notification_access", () -> activity().openNotificationAccess());
         onClick("ui_open_upload", () -> activity().showScreen(SettingsScreen.UPLOAD));
+        onClick("ui_open_about", () -> activity().showScreen(SettingsScreen.ABOUT));
         onClick("accountName", () -> activity().chooseAccount());
         onClick("bigqueryReuploadAll", () -> reupload(true, R.string.bigquery_reupload_all_failed));
         onClick("bigqueryReuploadLast", () -> reupload(false, R.string.pref_bigquery_reupload_last_failed));
@@ -60,21 +60,13 @@ public class SettingsFragment extends PreferenceFragmentCompat
         onClick(SettingsActivity.PREF_LOCATION, () -> activity().checkLocationPermissions());
         onClick("listProviders", this::listProviders);
 
-        for (String key : new String[]{"performanceTitle1", "performanceTitle2", "performanceTitle3",
-                "bigqueryProjectId", "bigqueryDataset", "bigqueryTable"}) {
+        for (String key : new String[]{"bigqueryProjectId", "bigqueryDataset", "bigqueryTable"}) {
             EditTextPreference text = findPreference(key);
             if (text != null) {
                 text.setSummaryProvider(p -> isEmpty(text.getText()) ? getString(R.string.ui_empty_value) : text.getText());
             }
         }
 
-        NavigationCardPreference card = findPreference("ui_navigation_card");
-        if (card != null) {
-            card.setActions(() -> activity().openNotificationAccess(), () -> {
-                activity().dismissNavigationCard();
-                card.setVisible(false);
-            });
-        }
         CarPreviewPreference preview = findPreference("ui_preview");
         if (preview != null && findPreference("selectedTheme") == null) {
             preview.setGaugeListener(key -> {
@@ -155,21 +147,36 @@ public class SettingsFragment extends PreferenceFragmentCompat
         dialog.show(getChildFragmentManager(), tag);
     }
 
+    /** Two gauges are the left and the right one. The choice for the centre one stays stored. */
+    private void showLayout() {
+        Preference centre = findPreference("selectedClockCenter1");
+        if (centre == null) {
+            return;
+        }
+        boolean three = preferences().getBoolean("threeGauges", true);
+        centre.setVisible(three);
+        findPreference("selectedClockLeft1").setIcon(three ? R.drawable.ui_slot_clock_left : R.drawable.ui_slot_two_left);
+        findPreference("selectedClockRight1").setIcon(three ? R.drawable.ui_slot_clock_right : R.drawable.ui_slot_two_right);
+        int[] titles = three
+                ? new int[]{R.string.ui_value_1, R.string.ui_value_2, R.string.ui_value_3, R.string.ui_value_4}
+                : new int[]{R.string.ui_two_value_1, R.string.ui_two_value_2, R.string.ui_two_value_3, R.string.ui_two_value_4};
+        int[] icons = three
+                ? new int[]{R.drawable.ui_slot_view1, R.drawable.ui_slot_view2, R.drawable.ui_slot_view3, R.drawable.ui_slot_view4}
+                : new int[]{R.drawable.ui_slot_two_view1, R.drawable.ui_slot_two_view2, R.drawable.ui_slot_two_view3, R.drawable.ui_slot_two_view4};
+        for (int i = 0; i < titles.length; i++) {
+            Preference value = findPreference("selectedView" + (i + 1) + "_1");
+            value.setTitle(titles[i]);
+            value.setIcon(icons[i]);
+        }
+    }
+
     /** Brings everything that depends on other settings or on the system up to date. */
     private void refresh() {
         CarPreviewPreference preview = findPreference("ui_preview");
         if (preview != null) {
             preview.refresh();
         }
-        boolean turnsOn = activity().isNotificationServiceEnabled();
-        Preference card = findPreference("ui_navigation_card");
-        if (card != null) {
-            card.setVisible(!turnsOn && !activity().isNavigationCardDismissed());
-        }
-        Preference turns = findPreference("ui_notification_access");
-        if (turns != null) {
-            turns.setSummary(turnsOn ? R.string.ui_turns_row_on : R.string.ui_turns_row_off);
-        }
+        showLayout();
         Preference account = findPreference("accountName");
         if (account != null) {
             String name = preferences().getString("accountName", null);

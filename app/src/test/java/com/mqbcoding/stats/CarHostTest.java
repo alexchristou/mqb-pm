@@ -1,16 +1,19 @@
 package com.mqbcoding.stats;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcelable;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -26,7 +29,9 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
@@ -42,11 +47,15 @@ import java.util.List;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 35, application = android.app.Application.class, qualifiers = "w800dp-h480dp-land-mdpi")
 public class CarHostTest {
-    private static final String[] TAGS = {"dashboard", "readings", "stopwatch", "credits"};
+    private static final String[] TAGS = {"dashboard", "readings", "stopwatch"};
 
     private Context mContext;
     private FrameLayout mWindow;
+    private int mHeight = 384;
+    private ActivityController<android.app.Activity> mActivity;
     private FragmentController mFragments;
+    private CarPages mPages;
+    private int mSavedPage;
     private SharedPreferences mStored;
 
     private final class Host extends FragmentHostCallback<Object> {
@@ -79,6 +88,10 @@ public class CarHostTest {
 
     @Before
     public void prepare() {
+        // Frames follow the clock. Otherwise every frame moves the clock on, and a wait never ends while
+        // something keeps moving, such as the needle of the stopwatch.
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true);
+        org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16));
         for (SettingsScreen screen : SettingsScreen.values()) {
             PreferenceManager.setDefaultValues(RuntimeEnvironment.getApplication(), screen.xml, true);
         }
@@ -99,23 +112,21 @@ public class CarHostTest {
     @SuppressWarnings("deprecation")
     private void start(Parcelable state) {
         mContext = new ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme_VolkswagenGTI);
-        mContext.getTheme().applyStyle(R.style.AppTheme_SkodavRS, true);
+        mContext.getTheme().applyStyle(CarLook.themeStyle(mStored.getString("selectedTheme", "")), true);
         mWindow = (FrameLayout) LayoutInflater.from(mContext).inflate(R.layout.activity_car_main, null);
+        // Animations only run in a window.
+        mActivity = Robolectric.buildActivity(android.app.Activity.class);
+        mActivity.get().setTheme(android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        mActivity.create();
+        mActivity.get().setContentView(mWindow, new FrameLayout.LayoutParams(800, mHeight));
+        mActivity.start().resume().visible();
         mFragments = FragmentController.createController(new Host());
         mFragments.attachHost(null);
         if (state != null) {
             mFragments.restoreAllState(state, (List<Fragment>) null);
         }
         mFragments.dispatchCreate();
-        if (state == null) {
-            Fragment[] screens = {new DashboardFragment(), new ReadingsViewFragment(),
-                    new StopwatchFragment(), new CreditsFragment()};
-            for (int i = 0; i < screens.length; i++) {
-                manager().beginTransaction().add(R.id.fragment_container, screens[i], TAGS[i])
-                        .detach(screens[i]).commitNow();
-            }
-            manager().beginTransaction().attach(screens[0]).commitNow();
-        }
+        mPages = new CarPages(manager(), mWindow, state == null ? CarPages.GAUGES : mSavedPage);
         mFragments.dispatchActivityCreated();
         mFragments.noteStateNotSaved();
         mFragments.execPendingActions();
@@ -128,81 +139,537 @@ public class CarHostTest {
         return mFragments.getSupportFragmentManager();
     }
 
+    /** Frame by frame, as on a screen, so that everything that moves gets there. */
+    private static void pass(long millis) {
+        for (long at = 0; at < millis; at += 16) {
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(16));
+        }
+    }
+
     private void settle() {
         mFragments.execPendingActions();
         // Lay out before animations run, as a real window does.
         layOut();
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        pass(2000);
         layOut();
     }
 
     private void layOut() {
         mWindow.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(384, View.MeasureSpec.EXACTLY));
-        mWindow.layout(0, 0, 800, 384);
+                View.MeasureSpec.makeMeasureSpec(mHeight, View.MeasureSpec.EXACTLY));
+        mWindow.layout(0, 0, 800, mHeight);
     }
 
-    private void switchTo(String from, String to) {
-        manager().beginTransaction().detach(manager().findFragmentByTag(from))
-                .attach(manager().findFragmentByTag(to)).commit();
+    private void open(int page) {
+        mPages.open(page);
         settle();
-        assertTrue(to, manager().findFragmentByTag(to).isResumed());
+        for (int i = 0; i < TAGS.length; i++) {
+            assertEquals(TAGS[i], i == page, page(i).isVisible());
+        }
     }
 
-    @Test
-    public void everyScreenOpensAndComesBack() throws Exception {
-        start(null);
-        switchTo("dashboard", "readings");
-        switchTo("readings", "stopwatch");
-        Screens.save("host-stopwatch", mWindow);
-        switchTo("stopwatch", "credits");
-        mStored.edit().putBoolean("d2_active", true).commit();
-        switchTo("credits", "dashboard");
-        Screens.save("host-dashboard", mWindow);
+    private Fragment page(int page) {
+        return manager().findFragmentByTag(TAGS[page]);
     }
 
     @Test
     @SuppressWarnings("deprecation")
-    public void screensSurviveARestart() {
+    public void aRestartComesBackToTheSamePage() {
         start(null);
+        open(CarPages.STATS);
+        restart();
+        assertEquals(CarPages.STATS, mPages.page());
+        assertTrue(page(CarPages.STATS).isVisible() && page(CarPages.STATS).isResumed());
+        assertFalse(page(CarPages.GAUGES).isVisible());
+        assertEquals("nothing twice", 3, manager().getFragments().size());
+        open(CarPages.GAUGES);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void restart() {
         mFragments.dispatchPause();
         mFragments.dispatchStop();
+        mSavedPage = mPages.page();
         Parcelable state = mFragments.saveAllState();
         mFragments.dispatchDestroy();
         start(state);
-        assertTrue(manager().findFragmentByTag("dashboard").isResumed());
-        switchTo("dashboard", "credits");
+    }
+
+    private void touch(int action, long at, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(1000, 1000 + at, action, x, y, 0);
+        mWindow.dispatchTouchEvent(event);
+        event.recycle();
+    }
+
+    private void drag(float fromX, float fromY, float toX, float toY, long millis) {
+        touch(MotionEvent.ACTION_DOWN, 0, fromX, fromY);
+        for (int i = 1; i <= 10; i++) {
+            touch(MotionEvent.ACTION_MOVE, millis * i / 10, fromX + (toX - fromX) * i / 10, fromY + (toY - fromY) * i / 10);
+        }
+        touch(MotionEvent.ACTION_UP, millis, toX, toY);
+        settle();
+    }
+
+    private void swipeLeft() {
+        drag(600, 200, 250, 210, 200);
+    }
+
+    private void swipeRight() {
+        drag(250, 200, 600, 210, 200);
+    }
+
+    private View dot(int page) {
+        return ((PageDots) mWindow.findViewById(R.id.pageDots)).getChildAt(page);
+    }
+
+    private void isOpen(int page) {
+        assertEquals(page, mPages.page());
+        for (int i = 0; i < TAGS.length; i++) {
+            assertEquals(TAGS[i], i == page, page(i).isVisible());
+            assertEquals(TAGS[i], i == page, dot(i).isSelected());
+        }
+        View moving = mWindow.findViewById(R.id.fragment_container);
+        assertEquals(0f, moving.getTranslationX(), 0.01f);
+        assertEquals(1f, moving.getAlpha(), 0.01f);
     }
 
     @Test
-    public void arrowsShowOnlyWhenThereIsSomewhereToGo() {
+    public void swipesGoRoundTheThreePagesInOrder() {
         start(null);
-        View next = mWindow.findViewById(R.id.imageButton3);
-        assertEquals(View.INVISIBLE, next.getVisibility());
-        mStored.edit().putBoolean("d3_active", true).commit();
-        settle();
-        assertEquals(View.VISIBLE, next.getVisibility());
-        next.performClick();
-        settle();
-        assertEquals("Performance monitor 3", title());
-        // Switched off on the phone while it is on the car screen.
-        mStored.edit().putBoolean("d3_active", false).commit();
-        settle();
-        assertEquals("Performance monitor 1", title());
-        assertEquals(View.INVISIBLE, next.getVisibility());
-    }
-
-    private String title() {
-        return ((android.widget.TextView) mWindow.findViewById(R.id.textTitle)).getText().toString();
+        isOpen(CarPages.GAUGES);
+        swipeLeft();
+        isOpen(CarPages.STATS);
+        swipeLeft();
+        isOpen(CarPages.STOPWATCH);
+        swipeLeft();
+        isOpen(CarPages.GAUGES);
+        swipeRight();
+        isOpen(CarPages.STOPWATCH);
+        swipeRight();
+        isOpen(CarPages.STATS);
     }
 
     @Test
-    public void allThreeGaugesLineUp() {
+    public void onlyAClearSidewaysDragChangesThePage() {
         start(null);
-        View left = mWindow.findViewById(R.id.constraintClockLeft);
-        // Below the title, not half off the screen.
-        assertEquals(90f, mWindow.findViewById(R.id.include).getY(), 0.5f);
-        assertEquals(mWindow.findViewById(R.id.constraintClockCenter).getTop(), left.getTop());
-        assertEquals(mWindow.findViewById(R.id.constraintClockRight).getTop(), left.getTop());
+        drag(400, 100, 430, 330, 200);
+        isOpen(CarPages.GAUGES);
+        drag(400, 200, 340, 200, 900);
+        isOpen(CarPages.GAUGES);
+    }
+
+    @Test
+    public void aTapStillReachesTheGaugeAndASwipeDoesNot() {
+        start(null);
+        int[] taps = {0};
+        mWindow.findViewById(R.id.constraintClockCenter).setOnClickListener(v -> taps[0]++);
+        touch(MotionEvent.ACTION_DOWN, 0, 400, 200);
+        touch(MotionEvent.ACTION_MOVE, 20, 403, 201);
+        touch(MotionEvent.ACTION_UP, 60, 403, 201);
+        settle();
+        assertEquals(1, taps[0]);
+        isOpen(CarPages.GAUGES);
+        swipeLeft();
+        assertEquals(1, taps[0]);
+        isOpen(CarPages.STATS);
+    }
+
+    private void tap(float x, float y) {
+        touch(MotionEvent.ACTION_DOWN, 0, x, y);
+        touch(MotionEvent.ACTION_UP, 60, x, y);
+        settle();
+    }
+
+    @Test
+    public void dotsOpenPagesByTapAndByKnob() {
+        // A knob takes the screen out of touch mode, in which nothing can have focus.
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
+        start(null);
+        java.util.ArrayList<View> found = mWindow.getFocusables(View.FOCUS_FORWARD);
+        assertTrue(found.contains(mWindow.findViewById(R.id.constraintClockLeft)));
+        for (int i = 0; i < 3; i++) {
+            Rect at = where(dot(i));
+            assertTrue(at + "", at.height() >= 74 && at.width() >= 44 && at.bottom <= mHeight);
+            assertTrue(found.contains(dot(i)));
+            assertTrue(dot(i).getContentDescription().length() > 0);
+        }
+        for (int i : new int[]{2, 1, 0, 1}) {
+            Rect at = where(dot(i));
+            tap(at.centerX(), at.centerY());
+            isOpen(i);
+        }
+        assertTrue(dot(2).requestFocus());
+        dot(2).dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_CENTER));
+        dot(2).dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DPAD_CENTER));
+        settle();
+        isOpen(CarPages.STOPWATCH);
+    }
+
+    /** Puts readings in the list, as the car would. */
+    @SuppressWarnings("unchecked")
+    private android.widget.ListView fillStats() throws Exception {
+        Object stats = page(CarPages.STATS);
+        java.lang.reflect.Field field = ReadingsViewFragment.class.getDeclaredField("mLastMeasurements");
+        field.setAccessible(true);
+        java.util.Map<String, Object> values = (java.util.Map<String, Object>) field.get(stats);
+        String[] names = {"batteryVoltage", "coolantTemperature", "oilTemperature", "engineSpeed", "vehicleSpeed",
+                "outsideTemperature", "tankLevelPrimary", "wheelAngle", "yawRate", "currentTorque"};
+        for (int i = 0; i < names.length; i++) {
+            values.put(names[i], 12.5f * (i + 1));
+        }
+        field = ReadingsViewFragment.class.getDeclaredField("adapter");
+        field.setAccessible(true);
+        ((ReadingsViewFragment.HashMapAdapter) field.get(stats)).putAll(values);
+        settle();
+        return mWindow.findViewById(R.id.lvItems);
+    }
+
+    @Test
+    public void statsScrollUpAndDownAndKeepTheirPlace() throws Exception {
+        start(null);
+        open(CarPages.STATS);
+        android.widget.ListView list = fillStats();
+        assertTrue("above the dots", where(list).bottom - 1 <= where(dot(0)).top + 1);
+        drag(400, 280, 420, 60, 400);
+        isOpen(CarPages.STATS);
+        int first = list.getFirstVisiblePosition();
+        assertTrue("" + first, first > 0);
+        swipeLeft();
+        isOpen(CarPages.STOPWATCH);
+        swipeRight();
+        isOpen(CarPages.STATS);
+        assertEquals(first, list.getFirstVisiblePosition());
+    }
+
+    private void openDetails() throws Exception {
+        java.util.HashMap<String, com.github.martoreto.aauto.vex.FieldSchema> schema = new java.util.HashMap<>();
+        schema.put("test", null); // Any entry: an empty one means that the car has not sent it yet.
+        java.lang.reflect.Field field = ReadingsViewFragment.class.getDeclaredField("mSchema");
+        field.setAccessible(true);
+        field.set(page(CarPages.STATS), schema);
+        android.widget.ListView list = fillStats();
+        list.performItemClick(list.getChildAt(0), 0, 0);
+        settle();
+        assertTrue(mWindow.findViewById(R.id.items_fragment_back_btn).isShown());
+        assertFalse(list.isShown());
+    }
+
+    @Test
+    public void detailsHaveAWayBackAndSwipesLeaveThem() throws Exception {
+        start(null);
+        mWindow.setBackground(CarLook.background(mContext, "background_incar_skoda"));
+        open(CarPages.STATS);
+        openDetails();
+        android.widget.TextView name = mWindow.findViewById(R.id.fragment_item_details_tv_itemName_value);
+        name.setText("Coolant temperature");
+        for (int[] text : new int[][]{{R.id.fragment_item_details_tv_currentValue_value, R.string.item_details_current},
+                {R.id.fragment_item_details_tv_minVal_value, 0}, {R.id.fragment_item_details_tv_maxVal_value, 0}}) {
+            ((android.widget.TextView) mWindow.findViewById(text[0])).setText("89.0");
+        }
+        layOut();
+        Screens.save("page-details", mWindow);
+        Rect back = where(R.id.items_fragment_back_btn);
+        assertTrue(back.height() >= 76);
+        tap(back.centerX(), back.centerY());
+        assertEquals(null, mWindow.findViewById(R.id.items_fragment_back_btn));
+        isOpen(CarPages.STATS);
+        openDetails();
+        swipeLeft();
+        isOpen(CarPages.STOPWATCH);
+        assertEquals(null, mWindow.findViewById(R.id.items_fragment_back_btn));
+        swipeRight();
+        openDetails();
+        Rect gauges = where(dot(0));
+        tap(gauges.centerX(), gauges.centerY());
+        isOpen(CarPages.GAUGES);
+    }
+
+    @Test
+    public void theStopwatchGoesOnBehindOtherPages() {
+        start(null);
+        open(CarPages.STOPWATCH);
+        tap(where(R.id.imgbtnSwStart).centerX(), where(R.id.imgbtnSwStart).centerY());
+        tap(where(R.id.imgbtnSwSaveLap).centerX(), where(R.id.imgbtnSwSaveLap).centerY());
+        long before = shownTime();
+        assertTrue("" + before, before > 0);
+        swipeLeft();
+        isOpen(CarPages.GAUGES);
+        pass(65000);
+        swipeRight();
+        isOpen(CarPages.STOPWATCH);
+        assertTrue(shownTime() + " after " + before, shownTime() >= before + 69_000 - 16);
+        assertEquals(1, laps().getCount());
+        restart();
+        isOpen(CarPages.STOPWATCH);
+        assertTrue(shownTime() >= before + 69_000 - 16);
+        assertEquals(1, laps().getCount());
+        assertEquals(View.VISIBLE, mWindow.findViewById(R.id.imgbtnSwPause).getVisibility());
+        tap(where(R.id.imgbtnSwPause).centerX(), where(R.id.imgbtnSwPause).centerY());
+        long stopped = shownTime();
+        settle();
+        assertEquals(stopped, shownTime());
+        tap(where(R.id.imgbtnSwReset).centerX(), where(R.id.imgbtnSwReset).centerY());
+        assertEquals(0, shownTime());
+        assertEquals(0, laps().getCount());
+    }
+
+    private android.widget.ListView laps() {
+        return mWindow.findViewById(R.id.listSwLaps);
+    }
+
+    private long shownTime() {
+        String[] parts = ((android.widget.TextView) mWindow.findViewById(R.id.textTimer)).getText().toString().split("[:.]");
+        return ((Long.parseLong(parts[0]) * 60 + Long.parseLong(parts[1])) * 60 + Long.parseLong(parts[2])) * 1000
+                + Long.parseLong(parts[3]);
+    }
+
+    /** Another theme creates the views again, also of the pages that are not open. */
+    @Test
+    public void anotherThemeKeepsThePageAndTheTime() {
+        start(null);
+        open(CarPages.STOPWATCH);
+        tap(where(R.id.imgbtnSwStart).centerX(), where(R.id.imgbtnSwStart).centerY());
+        View old = mWindow.findViewById(R.id.textTimer);
+        mPages.redraw();
+        settle();
+        assertTrue(old != mWindow.findViewById(R.id.textTimer));
+        isOpen(CarPages.STOPWATCH);
+        assertTrue(shownTime() > 2000);
+        swipeLeft();
+        isOpen(CarPages.GAUGES);
+    }
+
+    /** Nothing is cut off, and the dots cover no dial, value, list or button. */
+    @Test
+    public void everythingFits() {
+        for (int height : new int[]{384, 480}) {
+            mHeight = height;
+            start(null);
+            Rect dots = where(R.id.pageDots);
+            for (int id : new int[]{R.id.dial_Left, R.id.dial_Center, R.id.dial_Right, R.id.value_Element1,
+                    R.id.value_Element2, R.id.value_Element3, R.id.value_Element4, R.id.icon_Element3, R.id.icon_Element4}) {
+                Rect at = where(id);
+                String name = mContext.getResources().getResourceEntryName(id) + " " + at + " at " + height;
+                assertTrue(name, at.top >= 34 && at.bottom <= height);
+                assertTrue(name + dots, !Rect.intersects(at, new Rect(dots.left, dots.top + 1, dots.right, dots.bottom)));
+            }
+            assertEquals(where(R.id.dial_Center).top, where(R.id.dial_Left).top);
+            assertEquals(where(R.id.dial_Right).top, where(R.id.dial_Left).top);
+            open(CarPages.STOPWATCH);
+            for (int id : new int[]{R.id.dialMeasStopWatch, R.id.textTimer, R.id.imgbtnSwReset, R.id.listSwLaps}) {
+                Rect at = where(id);
+                assertTrue(at + " " + dots, at.top >= 0 && at.bottom <= dots.top + 1);
+            }
+            if (height == 384) {
+                mFragments.dispatchDestroy();
+            }
+        }
+    }
+
+    private Rect where(int id) {
+        return where(mWindow.findViewById(id));
+    }
+
+    private static Rect where(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return new Rect(at[0], at[1], at[0] + view.getWidth(), at[1] + view.getHeight());
+    }
+
+    /** All pages at both sizes and in both layouts, on a dark and on a light background. */
+    @Test
+    public void pictures() throws Exception {
+        String[] looks = {"Skoda vRS", "background_incar_skoda", "VW GTI", "background_incar_gte"};
+        for (int height : new int[]{384, 480}) {
+            for (int look = 0; look < looks.length; look += 2) {
+                mHeight = height;
+                mStored.edit().putString("selectedTheme", looks[look]).putString("selectedBackground", looks[look + 1])
+                        .putBoolean("threeGauges", true).putString("selectedView1_1", "batteryVoltage")
+                        .putString("selectedView2_1", "coolantTemperature").putString("selectedView3_1", "outsideTemperature")
+                        .putString("selectedView4_1", "tankLevelPrimary").commit();
+                start(null);
+                mWindow.setBackground(CarLook.background(mContext, looks[look + 1]));
+                String name = height + (look == 0 ? "-dark" : "-light");
+                sample();
+                ((android.widget.TextView) mWindow.findViewById(R.id.textTitleElementLeft)).setText("Example street, Town");
+                mWindow.findViewById(R.id.titleIcon2).setVisibility(View.VISIBLE);
+                layOut();
+                assertTrue("uses the corner", where(R.id.titleIcon2).left < 20);
+                Screens.save("page-gauges3-" + name, mWindow);
+                mStored.edit().putBoolean("threeGauges", false).commit();
+                settle();
+                sample();
+                Screens.save("page-gauges2-" + name, mWindow);
+                open(CarPages.STATS);
+                fillStats();
+                Screens.save("page-stats-" + name, mWindow);
+                open(CarPages.STOPWATCH);
+                dot(1).setPressed(true);
+                Screens.save("page-stopwatch-" + name, mWindow);
+                if (height == 384 || look == 0) {
+                    mFragments.dispatchDestroy();
+                }
+            }
+        }
+    }
+
+    private void two(boolean two, String... values) {
+        SharedPreferences.Editor edit = mStored.edit().putBoolean("threeGauges", !two);
+        for (int i = 0; i < values.length; i++) {
+            edit.putString("selectedView" + (i + 1) + "_1", values[i]);
+        }
+        edit.commit();
+        settle();
+    }
+
+    /** Sample values, for the pictures. */
+    @SuppressWarnings("unchecked")
+    private void sample() throws Exception {
+        java.lang.reflect.Field field = DashboardFragment.class.getDeclaredField("mLastMeasurements");
+        field.setAccessible(true);
+        java.util.Map<String, Object> values =
+                (java.util.Map<String, Object>) field.get(manager().findFragmentByTag("dashboard"));
+        values.put("oilTemperature", 94f);
+        values.put("engineSpeed", 2100f);
+        values.put("batteryVoltage", 14.2f);
+        values.put("coolantTemperature", 89f);
+        values.put("outsideTemperature", 11.5f);
+        values.put("tankLevelPrimary", 0.6f);
+        values.put("unitTemperature.temperatureUnit", "C");
+        refresh();
+    }
+
+    /** The timer that does this in the car does not run in a test. */
+    private void refresh() throws Exception {
+        java.lang.reflect.Method update = DashboardFragment.class.getDeclaredMethod("doUpdate");
+        update.setAccessible(true);
+        for (int i = 0; i < 2; i++) {
+            update.invoke(manager().findFragmentByTag("dashboard"));
+            settle();
+        }
+    }
+
+    /** Where a view is drawn, with its size on the screen. */
+    private android.graphics.RectF drawn(int id) {
+        View view = mWindow.findViewById(id);
+        android.graphics.RectF at = new android.graphics.RectF(0, 0, view.getWidth(), view.getHeight());
+        for (View v = view; v != mWindow; v = (View) v.getParent()) {
+            v.getMatrix().mapRect(at);
+            at.offset(v.getLeft(), v.getTop());
+        }
+        return at;
+    }
+
+    private static final String[] FOUR = {"batteryVoltage", "coolantTemperature",
+            "outsideTemperature", "tankLevelPrimary"};
+
+    @Test
+    public void twoGaugesAreLargerAndNothingOverlaps() throws Exception {
+        for (int height : new int[]{384, 480}) {
+            for (boolean values : new boolean[]{false, true}) {
+                mHeight = height;
+                start(null);
+                two(true, values ? FOUR : new String[]{"none", "1", "none", "none"});
+                android.graphics.RectF left = drawn(R.id.dial_Left);
+                android.graphics.RectF right = drawn(R.id.dial_Right);
+                assertTrue(left + " " + height, left.width() > 1.2f * 275);
+                assertEquals(left.width(), right.width(), 1);
+                assertTrue(left + " " + right, left.left >= 0 && left.right <= right.left + 1 && right.right <= 800.5f);
+                assertTrue(left.top >= 33 && left.bottom <= height);
+                assertTrue(drawn(R.id.dial_Center).right < 0);
+                // The dials are round, so the corner of the dots can be inside the square but not on the dial.
+                Rect dots = where(R.id.pageDots);
+                double corner = Math.hypot(dots.left - left.centerX(), dots.top - left.centerY());
+                assertTrue(corner + " " + left, corner >= left.width() / 2 - 1);
+                if (values) {
+                    float last = 0;
+                    int[][] rows = {{R.id.icon_Element1, R.id.value_Element1}, {R.id.icon_Element2, R.id.value_Element2},
+                            {R.id.icon_Element3, R.id.value_Element3}, {R.id.icon_Element4, R.id.value_Element4}};
+                    for (int[] row : rows) {
+                        for (int id : row) {
+                            android.graphics.RectF at = drawn(id);
+                            assertTrue(at + " after " + last, at.top >= last - 9);
+                            assertTrue(at + " " + left + " " + right, at.left >= left.right - 1 && at.right <= right.left + 1);
+                            last = at.bottom;
+                        }
+                    }
+                    assertTrue("" + last, last <= dots.top + 1);
+                }
+                mFragments.dispatchDestroy();
+            }
+        }
+        start(null);
+    }
+
+    @Test
+    public void threeGaugesLookTheSameAfterTwo() {
+        start(null);
+        int[] ids = {R.id.dial_Left, R.id.dial_Center, R.id.dial_Right, R.id.value_Element1, R.id.icon_Element4};
+        android.graphics.RectF[] before = new android.graphics.RectF[ids.length];
+        for (int i = 0; i < ids.length; i++) {
+            before[i] = drawn(ids[i]);
+        }
+        two(true);
+        assertTrue(drawn(R.id.dial_Center).right < 0);
+        two(false);
+        for (int i = 0; i < ids.length; i++) {
+            assertEquals(before[i], drawn(ids[i]));
+        }
+    }
+
+    @Test
+    public void aTapOnALargeGaugeShowsItsGraphUntilTheNextTap() {
+        start(null);
+        two(true);
+        android.graphics.RectF dial = drawn(R.id.dial_Right);
+        tap(dial.centerX(), dial.bottom - 15);
+        View graph = mWindow.findViewById(R.id.constraintGraphRight);
+        assertEquals(View.VISIBLE, graph.getVisibility());
+        assertEquals(1f, graph.getAlpha(), 0.01f);
+        assertEquals(dial.centerX(), drawn(R.id.constraintGraphRight).centerX(), 2);
+        swipeLeft();
+        swipeRight();
+        assertEquals("still the graph", 1f, mWindow.findViewById(R.id.constraintGraphRight).getAlpha(), 0.01f);
+    }
+
+    /** Settings as 0.93.0 left them, with the navigation instructions in a gauge and a value missing. */
+    @Test
+    public void settingsFromTheLastVersionStillWork() throws Exception {
+        mStored.edit().putBoolean("d6_active", true).putString("selectedClockRight6", "navigation")
+                .putString("selectedClockLeft1", "navigation").putString("selectedClockRight1", "exlap-oilTemperature")
+                .remove("selectedClockCenter1").putString("selectedView1_1", "1").remove("threeGauges").commit();
+        start(null);
+        sample();
+        assertEquals("three gauges", View.VISIBLE, mWindow.findViewById(R.id.constraintClockCenter).getVisibility());
+        assertTrue(drawn(R.id.dial_Center).left > 200);
+        assertEquals("exlap-batteryVoltage", DashboardFragment.gaugeData(mStored, 0));
+        assertEquals(14.2f, speed(R.id.dial_Left), 0.2f);
+        assertEquals("the usual one", 94f, speed(R.id.dial_Center), 1f);
+        assertEquals(94f, speed(R.id.dial_Right), 1f);
+        assertEquals("no dash for a value that was never chosen", null, shown(R.id.value_Element1));
+        assertEquals("left alone", "navigation", mStored.getString("selectedClockRight6", null));
+    }
+
+    private float speed(int id) {
+        return ((com.github.anastr.speedviewlib.Speedometer) mWindow.findViewById(id)).getSpeed();
+    }
+
+    @Test
+    public void highestValuesStayUntilTheGaugeChanges() throws Exception {
+        mStored.edit().putBoolean("maxValuesActive", true).commit();
+        start(null);
+        sample();
+        assertEquals("2.1", shown(R.id.textMaxRight));
+        swipeLeft();
+        swipeRight();
+        assertEquals("2.1", shown(R.id.textMaxRight));
+        mStored.edit().putString("selectedClockRight1", "exlap-coolantTemperature").commit();
+        settle();
+        assertEquals("0.0", shown(R.id.textMaxRight));
+    }
+
+    private String shown(int id) {
+        android.widget.TextView view = mWindow.findViewById(id);
+        return view.getVisibility() == View.VISIBLE ? view.getText().toString() : null;
     }
 }

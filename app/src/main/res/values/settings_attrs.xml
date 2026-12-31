@@ -21,7 +21,4 @@
         <attr name="unitWhenTrue" format="string" />
         <attr name="unitWhenFalse" format="string" />
     </declare-styleable>
-    <declare-styleable name="CarPreviewPreference">
-        <attr name="dashboard" format="integer" />
-    </declare-styleable>
 </resources>

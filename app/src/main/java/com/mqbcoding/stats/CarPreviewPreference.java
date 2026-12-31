@@ -17,7 +17,7 @@ import androidx.preference.PreferenceViewHolder;
 import java.util.Arrays;
 
 /**
- * A small picture of one dashboard in the chosen theme, background and font. Tapping a gauge opens
+ * A small picture of the gauges in the chosen theme, background and font. Tapping a gauge opens
  * the picker for it on screens that have one. Reads settings only.
  */
 public class CarPreviewPreference extends Preference {
@@ -28,23 +28,17 @@ public class CarPreviewPreference extends Preference {
     private static final String[] SIDES = {"Left", "Center", "Right"};
     private static final int[] SIDE_NAMES = {
             R.string.pref_leftclock, R.string.pref_centerclock, R.string.pref_rightclock};
-    private static final String[] UNSET = {
-            "exlap-batteryVoltage", "exlap-oilTemperature", "exlap-engineSpeed"};
     private static final int[] FRAMES = {R.id.preview_left, R.id.preview_center, R.id.preview_right};
     private static final int[] DIALS = {
             R.id.preview_left_dial, R.id.preview_center_dial, R.id.preview_right_dial};
     private static final int[] LABELS = {
             R.id.preview_left_label, R.id.preview_center_label, R.id.preview_right_label};
 
-    private final int mDashboard;
     private GaugeListener mListener;
 
     public CarPreviewPreference(Context context, AttributeSet attrs) {
         super(context, attrs);
         setLayoutResource(R.layout.pref_car_preview);
-        TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.CarPreviewPreference);
-        mDashboard = a.getInt(R.styleable.CarPreviewPreference_dashboard, 1);
-        a.recycle();
     }
 
     void setGaugeListener(GaugeListener listener) {
@@ -63,15 +57,10 @@ public class CarPreviewPreference extends Preference {
             return;
         }
         Context context = getContext();
-        android.graphics.Typeface font = CarLook.typeface(context, prefs.getString("selectedFont", "segments"));
 
         ImageView background = (ImageView) holder.findViewById(R.id.preview_background);
-        background.setImageResource(CarUtils.getDrawableId(context,
+        background.setImageDrawable(CarLook.background(context,
                 prefs.getString("selectedBackground", "background_incar_black")));
-
-        TextView title = (TextView) holder.findViewById(R.id.preview_title);
-        title.setTypeface(font);
-        title.setText(prefs.getString("performanceTitle" + mDashboard, "Performance monitor " + mDashboard));
 
         TypedArray a = new ContextThemeWrapper(context, CarLook.themeStyle(prefs.getString("selectedTheme", "VW GTI")))
                 .obtainStyledAttributes(new int[]{R.attr.themedEmptyDialBackground});
@@ -81,8 +70,11 @@ public class CarPreviewPreference extends Preference {
         String[] values = context.getResources().getStringArray(R.array.ClockDataElementsValues);
         String[] entries = context.getResources().getStringArray(R.array.ClockDataElementsEntries);
         for (int i = 0; i < SIDES.length; i++) {
-            String key = "selectedClock" + SIDES[i] + mDashboard;
-            int index = Arrays.asList(values).indexOf(prefs.getString(key, UNSET[i]));
+            String key = "selectedClock" + SIDES[i] + "1";
+            boolean shown = i != 1 || prefs.getBoolean("threeGauges", true);
+            holder.findViewById(FRAMES[i]).setVisibility(shown ? View.VISIBLE : View.GONE);
+            String value = DashboardFragment.gaugeData(prefs, i);
+            int index = Arrays.asList(values).indexOf(value);
             String label = index < 0 ? context.getString(R.string.ui_empty_value) : entries[index].trim();
             ((ImageView) holder.findViewById(DIALS[i])).setImageResource(dial);
             TextView text = (TextView) holder.findViewById(LABELS[i]);

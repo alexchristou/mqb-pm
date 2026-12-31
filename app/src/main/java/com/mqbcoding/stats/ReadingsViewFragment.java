@@ -25,7 +25,6 @@ import android.widget.TextView;
 
 import com.github.martoreto.aauto.vex.CarStatsClient;
 import com.github.martoreto.aauto.vex.FieldSchema;
-import com.google.android.apps.auto.sdk.StatusBarController;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -181,11 +180,6 @@ public class ReadingsViewFragment extends CarFragment {
         readPreferences(sharedPreferences);
     }
 
-    @Override
-    protected void setupStatusBar(StatusBarController sc) {
-
-    }
-
     private void createAndStartUpdateTimer() {
         updateTimer = new Timer();
         updateTimer.schedule(new TimerTask() {
@@ -280,7 +274,9 @@ public class ReadingsViewFragment extends CarFragment {
 
                 FragmentManager fragmentManager = getFragmentManager();
                 FragmentTransaction fragmentTransaction = fragmentManager.beginTransaction();
-                fragmentTransaction.replace(R.id.fragment_container, detailsFragment);
+                // Not replace, which would also take away the other pages.
+                fragmentTransaction.hide(ReadingsViewFragment.this);
+                fragmentTransaction.add(R.id.fragment_container, detailsFragment);
                 fragmentTransaction.addToBackStack(null);
                 fragmentTransaction.commit();
             }

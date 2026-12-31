@@ -4,7 +4,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/stopwatch"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:paddingTop="8dp"
+    android:paddingBottom="74dp">
 
 
     <com.github.anastr.speedviewlib.SpeedView
@@ -12,15 +14,14 @@
         style="@style/AppTheme.Car.Speedometer"
         android:layout_width="250dp"
         android:layout_height="250dp"
-        android:layout_marginBottom="8dp"
         android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
         android:background="?attr/themedStopWatchBackground"
         android:elevation="0dp"
         android:padding="25dp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/textTimer"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_chainStyle="packed"
         app:sv_endDegree="630"
         app:sv_indicatorColor="@android:color/transparent"
         app:sv_markColor="@android:color/transparent"
@@ -163,6 +164,7 @@
         android:typeface="monospace"
         app:layout_constraintEnd_toEndOf="@+id/textSwTimer2"
         app:layout_constraintStart_toStartOf="@+id/textSwTimer2"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/dialMeasStopWatch" />
 
 

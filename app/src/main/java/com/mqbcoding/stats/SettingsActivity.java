@@ -4,14 +4,11 @@ import android.Manifest;
 import android.accounts.AccountManager;
 import android.app.Activity;
 import android.app.Dialog;
-import android.content.ActivityNotFoundException;
-import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -28,7 +25,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.appcompat.app.AppCompatActivity;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
 
@@ -41,7 +37,6 @@ import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.color.DynamicColors;
-import com.google.android.material.tabs.TabLayout;
 import com.google.api.client.googleapis.extensions.android.gms.auth.GoogleAccountCredential;
 
 import java.util.ArrayList;
@@ -67,18 +62,14 @@ public class SettingsActivity extends AppCompatActivity {
     private boolean mPermissionsRequested;
 
     private static final String STATE_SCREEN = "screen";
-    private static final String STATE_DASHBOARD = "dashboard";
-    private static final String UI_STATE = "ui_state";
-    private static final String NAVIGATION_CARD_DISMISSED = "navigationCardDismissed";
+    private static final String STATE_VERSION = "version";
 
     private AppBarLayout mAppBar;
     private CollapsingToolbarLayout mCollapsingBar;
     private MaterialToolbar mToolbar;
-    private TabLayout mTabs;
     private BottomNavigationView mBottomNav;
     private OnBackPressedCallback mBack;
     private SettingsScreen mScreen;
-    private SettingsScreen mDashboard = SettingsScreen.DASHBOARD_1;
 
     private final SharedPreferences.OnSharedPreferenceChangeListener mUploadListener = (preferences, key) -> {
         if (LogUploadService.PREF_BIGQUERY_ENABLED.equals(key)) {
@@ -90,6 +81,10 @@ public class SettingsActivity extends AppCompatActivity {
     public void onCreate(Bundle savedInstanceState) {
         DynamicColors.applyToActivityIfAvailable(this);
         EdgeToEdge.enable(this);
+        // Another version may have had screens that no longer exist.
+        if (savedInstanceState != null && savedInstanceState.getInt(STATE_VERSION) != BuildConfig.VERSION_CODE) {
+            savedInstanceState = null;
+        }
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.activity_settings);
@@ -114,7 +109,6 @@ public class SettingsActivity extends AppCompatActivity {
         mAppBar = findViewById(R.id.app_bar);
         mCollapsingBar = findViewById(R.id.collapsing_bar);
         mToolbar = findViewById(R.id.toolbar);
-        mTabs = findViewById(R.id.dashboard_tabs);
         mBottomNav = findViewById(R.id.bottom_nav);
 
         // The bars look after top and bottom themselves. This keeps the sides clear of cut-outs.
@@ -125,46 +119,22 @@ public class SettingsActivity extends AppCompatActivity {
             return insets;
         });
 
-        for (int i = 1; i <= 3; i++) {
-            mTabs.addTab(mTabs.newTab().setText(getString(R.string.ui_dashboard_n, i)), false);
-        }
-        mTabs.addTab(mTabs.newTab().setText(R.string.pref_title_performance_4), false);
-        mTabs.addTab(mTabs.newTab().setText(R.string.pref_title_performance_5), false);
-
-        if (state != null) {
-            mDashboard = SettingsScreen.valueOf(state.getString(STATE_DASHBOARD, mDashboard.name()));
-        }
         mBack = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
-                showScreen(mScreen == SettingsScreen.UPLOAD ? SettingsScreen.MORE : mDashboard);
+                showScreen(mScreen.isInsideMore() ? SettingsScreen.MORE : SettingsScreen.GAUGES);
             }
         };
         getOnBackPressedDispatcher().addCallback(this, mBack);
-        showScreen(state == null ? mDashboard
-                : SettingsScreen.valueOf(state.getString(STATE_SCREEN, mDashboard.name())));
+        showScreen(state == null ? SettingsScreen.GAUGES
+                : SettingsScreen.valueOf(state.getString(STATE_SCREEN, SettingsScreen.GAUGES.name())));
 
-        mTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                showScreen(SettingsScreen.values()[tab.getPosition()]);
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-                scrollToTop();
-            }
-        });
         mBottomNav.setOnItemSelectedListener(item -> {
             if (item.getItemId() == mScreen.tab) {
                 return true;
             }
-            if (item.getItemId() == R.id.tab_dashboards) {
-                showScreen(mDashboard);
+            if (item.getItemId() == R.id.tab_gauges) {
+                showScreen(SettingsScreen.GAUGES);
             } else if (item.getItemId() == R.id.tab_appearance) {
                 showScreen(SettingsScreen.APPEARANCE);
             } else if (item.getItemId() == R.id.tab_alerts) {
@@ -175,7 +145,7 @@ public class SettingsActivity extends AppCompatActivity {
             return true;
         });
         mBottomNav.setOnItemReselectedListener(item -> {
-            if (mScreen == SettingsScreen.UPLOAD) {
+            if (mScreen.isInsideMore()) {
                 showScreen(SettingsScreen.MORE);
             } else {
                 scrollToTop();
@@ -190,9 +160,6 @@ public class SettingsActivity extends AppCompatActivity {
             return;
         }
         mScreen = screen;
-        if (screen.isDashboard()) {
-            mDashboard = screen;
-        }
         FragmentTransaction change = fragments.beginTransaction();
         for (Fragment other : fragments.getFragments()) {
             if (other instanceof SettingsFragment && !screen.name().equals(other.getTag())) {
@@ -208,16 +175,12 @@ public class SettingsActivity extends AppCompatActivity {
         change.commitNow();
 
         mCollapsingBar.setTitle(getString(screen.title));
-        mTabs.setVisibility(screen.isDashboard() ? View.VISIBLE : View.GONE);
-        if (screen.isDashboard()) {
-            mTabs.selectTab(mTabs.getTabAt(screen.ordinal()));
-        }
         mBottomNav.getMenu().findItem(screen.tab).setChecked(true);
-        boolean inside = screen == SettingsScreen.UPLOAD;
+        boolean inside = screen.isInsideMore();
         mToolbar.setNavigationIcon(inside ? AppCompatResources.getDrawable(this, R.drawable.ui_ic_back) : null);
         mToolbar.setNavigationContentDescription(inside ? getString(R.string.ui_back) : null);
         mToolbar.setNavigationOnClickListener(inside ? v -> showScreen(SettingsScreen.MORE) : null);
-        mBack.setEnabled(!screen.isDashboard());
+        mBack.setEnabled(screen != SettingsScreen.GAUGES);
 
         RecyclerView list = currentList();
         mAppBar.setLiftOnScrollTargetView(list);
@@ -242,7 +205,7 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle state) {
         super.onSaveInstanceState(state);
         state.putString(STATE_SCREEN, mScreen.name());
-        state.putString(STATE_DASHBOARD, mDashboard.name());
+        state.putInt(STATE_VERSION, BuildConfig.VERSION_CODE);
     }
 
     @Override
@@ -250,41 +213,6 @@ public class SettingsActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleIntent();
-    }
-
-    void openNotificationAccess() {
-        try {
-            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-        } catch (ActivityNotFoundException e) {
-            Log.w(TAG, "No notification access settings on this device", e);
-        }
-    }
-
-    // Kept out of the settings file, which holds only what the car screens read.
-    boolean isNavigationCardDismissed() {
-        return getSharedPreferences(UI_STATE, MODE_PRIVATE).getBoolean(NAVIGATION_CARD_DISMISSED, false);
-    }
-
-    void dismissNavigationCard() {
-        getSharedPreferences(UI_STATE, MODE_PRIVATE).edit().putBoolean(NAVIGATION_CARD_DISMISSED, true).apply();
-    }
-
-    boolean isNotificationServiceEnabled() {
-        String pkgName = getPackageName();
-        final String flat = Settings.Secure.getString(getContentResolver(),
-                "enabled_notification_listeners");
-        if (!TextUtils.isEmpty(flat)) {
-            final String[] names = flat.split(":");
-            for (String name : names) {
-                final ComponentName cn = ComponentName.unflattenFromString(name);
-                if (cn != null) {
-                    if (TextUtils.equals(pkgName, cn.getPackageName())) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
     }
 
     private void handleIntent() {

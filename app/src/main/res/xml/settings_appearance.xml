@@ -5,8 +5,7 @@
     <com.mqbcoding.stats.CarPreviewPreference
         android:key="ui_preview"
         android:persistent="false"
-        android:selectable="false"
-        app:dashboard="1" />
+        android:selectable="false" />
     <PreferenceCategory android:title="@string/ui_group_look">
         <com.mqbcoding.stats.ChoicePreference
             android:key="selectedTheme"

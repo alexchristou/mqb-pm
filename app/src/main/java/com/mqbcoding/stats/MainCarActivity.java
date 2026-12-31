@@ -1,104 +1,35 @@
 package com.mqbcoding.stats;
 
-import android.app.Activity;
 import android.content.SharedPreferences;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.os.Handler;
 import android.preference.PreferenceManager;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentTransaction;
-import androidx.appcompat.app.ActionBar;
-import android.util.Log;
-import android.view.View;
 
 import com.google.android.apps.auto.sdk.CarActivity;
-import com.google.android.apps.auto.sdk.CarUiController;
-import com.google.android.apps.auto.sdk.DayNightStyle;
-import com.google.android.apps.auto.sdk.MenuController;
+import com.google.android.apps.auto.sdk.DrawerCallback;
+import com.google.android.apps.auto.sdk.DrawerController;
+import com.google.android.apps.auto.sdk.MenuAdapter;
 import com.google.android.apps.auto.sdk.MenuItem;
-import com.google.android.apps.auto.sdk.StatusBarController;
 
 import static android.view.View.SYSTEM_UI_FLAG_FULLSCREEN;
 import static android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
 import static android.view.View.SYSTEM_UI_FLAG_IMMERSIVE;
 import static android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-import static android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
 
 public class MainCarActivity extends CarActivity {
-    private static final String TAG = "MainCarActivity";
+    private static final String CURRENT_PAGE_KEY = "app_current_page";
+    private static final String VERSION_KEY = "app_version";
 
-    //menu stuff//
-
-    static final String MENU_DASHBOARD = "dashboard";
-  //  static final String MENU_CARINFO = "carinfo";
-    static final String MENU_READINGS = "readings";
-    static final String MENU_CREDITS = "credits";
-    static final String MENU_STOPWATCH = "stopwatch";
-
-
-    // static final String MENU_DEBUG_LOG = "log";
-    // static final String MENU_DEBUG_TEST_NOTIFICATION = "test_notification";
-    private static final String FRAGMENT_CAR = "dashboard";
-    private static final String FRAGMENT_READINGS = "readings";
-    private static final String FRAGMENT_CREDITS = "credits";
-    private static final String FRAGMENT_STOPWATCH = "stopwatch";
-    private static final String CURRENT_FRAGMENT_KEY = "app_current_fragment";
-
-    private static final int TEST_NOTIFICATION_ID = 1;
-    private String mCurrentFragmentTag;
-    private Boolean connectivityOn, batteryOn, clockOn, micOn;
     private SharedPreferences preferences;
     private String selectedBackground;
-    private final ListMenuAdapter.MenuCallbacks mMenuCallbacks = new ListMenuAdapter.MenuCallbacks() {
-        @Override
-        public void onMenuItemClicked(String name) {
-            switch (name) {
-                case MENU_DASHBOARD:
-                    switchToFragment(FRAGMENT_CAR);
-                    break;
-                case MENU_READINGS:
-                    switchToFragment(FRAGMENT_READINGS);
-                    break;
-                case MENU_STOPWATCH:
-                    switchToFragment(FRAGMENT_STOPWATCH);
-                    break;
-                case MENU_CREDITS:
-                    switchToFragment(FRAGMENT_CREDITS);
-                    break;
-            }
-        }
-
-        @Override
-        public void onEnter() {
-        }
-
-        @Override
-        public void onExit() {
-            updateStatusBarTitle();
-        }
-    };
-    //end menu stuff//
-    private final FragmentManager.FragmentLifecycleCallbacks mFragmentLifecycleCallbacks
-            = new FragmentManager.FragmentLifecycleCallbacks() {
-        @Override
-        public void onFragmentStarted(FragmentManager fm, Fragment f) {
-            updateStatusBarTitle();
-        }
-    };
-    private Handler mHandler = new Handler();
-    private SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
-        @Override
-        public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-            preferenceChangeHandler();
-        }
-    };
     private String selectedTheme;
+    private CarPages mPages;
+    private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener =
+            (sharedPreferences, key) -> preferenceChangeHandler();
 
     @Override
     public void onResume() {
         preferences.registerOnSharedPreferenceChangeListener(preferenceChangeListener);
+        preferenceChangeHandler();
     }
 
     @Override
@@ -107,27 +38,19 @@ public class MainCarActivity extends CarActivity {
     }
 
     private void preferenceChangeHandler() {
-        // Do we really need this looks like old code?
         String readedBackground = preferences.getString("selectedBackground", "Black");
         if (!readedBackground.equals(selectedBackground)) {
             selectedBackground = readedBackground;
-            int resId = CarUtils.getDrawableId(this, selectedBackground);
-            if (resId != 0) {
-                Drawable wallpaperImage = getResources().getDrawable(resId);
-                View container = findViewById(R.id.fragment_container);
-                container.setBackgroundResource(R.drawable.background_incar_black);
-                container.setBackground(wallpaperImage);
-            }
+            findViewById(R.id.car_screen).setBackground(CarLook.background(this, selectedBackground));
         }
 
         String readedTheme = preferences.getString("selectedTheme", "VW GTI");
         if (!readedTheme.equals(selectedTheme)) {
             selectedTheme = readedTheme;
-            setLocalTheme(selectedTheme);
-            FragmentManager manager = getSupportFragmentManager();
-            Fragment currentFragment = mCurrentFragmentTag == null ? null : manager.findFragmentByTag(mCurrentFragmentTag);
-            if (currentFragment != null)
-                manager.beginTransaction().detach(currentFragment).attach(currentFragment).commit();
+            setTheme(CarLook.themeStyle(selectedTheme));
+            if (mPages != null) {
+                mPages.redraw();
+            }
 
             this.c().getDecorView().setSystemUiVisibility(
                     SYSTEM_UI_FLAG_FULLSCREEN |
@@ -135,133 +58,58 @@ public class MainCarActivity extends CarActivity {
                             SYSTEM_UI_FLAG_IMMERSIVE | SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
             setIgnoreConfigChanges(0xFFFF);
         }
-            getCarUiController().getMenuController().setRootMenuAdapter(createMenu());
-
     }
 
     @Override
     public void onCreate(Bundle bundle) {
+        // Another version may have had screens that no longer exist.
+        if (bundle != null && bundle.getInt(VERSION_KEY) != BuildConfig.VERSION_CODE) {
+            bundle = null;
+        }
         super.onCreate(bundle);
-        setLocalTheme("VW GTI");
+        setTheme(CarLook.themeStyle("VW GTI"));
         setContentView(R.layout.activity_car_main);
         preferences = PreferenceManager.getDefaultSharedPreferences(this);
         preferenceChangeHandler();
-/*
-        CarUiController carUiController = getCarUiController();
-        //force night mode
-        carUiController.getStatusBarController().setDayNightStyle(DayNightStyle.FORCE_NIGHT);
-*/
-        FragmentManager fragmentManager = getSupportFragmentManager();
+        mPages = new CarPages(getSupportFragmentManager(), findViewById(R.id.car_screen),
+                bundle == null ? CarPages.GAUGES : bundle.getInt(CURRENT_PAGE_KEY));
 
-        //set fragments:
-        CarFragment carfragment = new DashboardFragment();
-        ReadingsViewFragment readingsViewFragment = new ReadingsViewFragment();
-
-        StopwatchFragment stopwatchfragment = new StopwatchFragment();
-        CreditsFragment creditsfragment = new CreditsFragment();
-        fragmentManager.beginTransaction()
-                .add(R.id.fragment_container, carfragment, FRAGMENT_CAR)
-                .detach(carfragment)
-                .add(R.id.fragment_container, readingsViewFragment, FRAGMENT_READINGS)
-                .detach(readingsViewFragment)
-                .add(R.id.fragment_container, stopwatchfragment, FRAGMENT_STOPWATCH)
-                .detach(stopwatchfragment)
-                .add(R.id.fragment_container, creditsfragment, FRAGMENT_CREDITS)
-                .detach(creditsfragment)
-                .commitNow();
-
-
-        String initialFragmentTag = FRAGMENT_CAR;
-        if (bundle != null && bundle.containsKey(CURRENT_FRAGMENT_KEY)) {
-            initialFragmentTag = bundle.getString(CURRENT_FRAGMENT_KEY);
-        }
-        switchToFragment(initialFragmentTag);
-
-        MenuController menuController = getCarUiController().getMenuController();
-        menuController.showMenuButton();
-        StatusBarController statusBarController = getCarUiController().getStatusBarController();
-        carfragment.setupStatusBar(statusBarController);
-        getSupportFragmentManager().registerFragmentLifecycleCallbacks(mFragmentLifecycleCallbacks,
-                false);
-
+        getCarUiController().getStatusBarController().hideTitle();
+        switchOffMenu();
     }
 
-    private ListMenuAdapter createMenu() {
-        ListMenuAdapter mainMenu = new ListMenuAdapter();
-        mainMenu.setCallbacks(mMenuCallbacks);
+    /** Everything is on the pages. The library always has a drawer, so it is empty and closes itself. */
+    private void switchOffMenu() {
+        getCarUiController().getMenuController().setRootMenuAdapter(new MenuAdapter() {
+            @Override
+            public int getMenuItemCount() {
+                return 0;
+            }
 
-    //set menu
-        mainMenu.addMenuItem(MENU_DASHBOARD, new MenuItem.Builder()
-                .setTitle(getString(R.string.activity_main_title))
-                .setType(MenuItem.Type.ITEM)
-                .build());
+            @Override
+            public MenuItem getMenuItem(int i) {
+                throw new IndexOutOfBoundsException();
+            }
+        });
+        getCarUiController().getMenuController().hideMenuButton();
+        DrawerController drawer = getCarUiController().getDrawerController();
+        drawer.setDrawerCallback(new DrawerCallback() {
+            @Override
+            public void onDrawerOpening() {
+                drawer.closeDrawer();
+            }
 
-        mainMenu.addMenuItem(MENU_READINGS, new MenuItem.Builder()
-                .setTitle(getString(R.string.activity_readings_title))
-                .setType(MenuItem.Type.ITEM)
-                .build());
-
-        mainMenu.addMenuItem(MENU_STOPWATCH, new MenuItem.Builder()
-                .setTitle(getString(R.string.activity_stopwatch_title))
-                .setType(MenuItem.Type.ITEM)
-                .build());
-
-
-        mainMenu.addMenuItem(MENU_CREDITS, new MenuItem.Builder()
-                .setTitle(getString(R.string.activity_credits_title))
-                .setType(MenuItem.Type.ITEM)
-                .build());
-
-
-// 1 submenu item
-     /*   ListMenuAdapter otherMenu = new ListMenuAdapter();
-        otherMenu.setCallbacks(mMenuCallbacks);
-        otherMenu.addMenuItem(MENU_DEMO, new MenuItem.Builder()
-                .setTitle("Demo")
-                .setType(MenuItem.Type.ITEM)
-                .build());*/
-
-        //   mainMenu.addSubmenu(MENU_OTHER, otherMenu);
-        return mainMenu;
+            @Override
+            public void onDrawerOpened() {
+                drawer.closeDrawer();
+            }
+        });
     }
 
     @Override
     public void onSaveInstanceState(Bundle bundle) {
-        bundle.putString(CURRENT_FRAGMENT_KEY, mCurrentFragmentTag);
+        bundle.putInt(CURRENT_PAGE_KEY, mPages.page());
+        bundle.putInt(VERSION_KEY, BuildConfig.VERSION_CODE);
         super.onSaveInstanceState(bundle);
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        switchToFragment(mCurrentFragmentTag);
-    }
-
-    private void setLocalTheme(String theme) {
-        setTheme(CarLook.themeStyle(theme));
-    }
-
-    private void switchToFragment(String tag) {
-        if (tag.equals(mCurrentFragmentTag)) {
-            return;
-        }
-        FragmentManager manager = getSupportFragmentManager();
-        Fragment currentFragment = mCurrentFragmentTag == null ? null : manager.findFragmentByTag(mCurrentFragmentTag);
-        Fragment newFragment = manager.findFragmentByTag(tag);
-        FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-        if (currentFragment != null) {
-            transaction.detach(currentFragment);
-        }
-        if (newFragment!=null) {
-            transaction.attach(newFragment);
-            transaction.commit();
-            mCurrentFragmentTag = tag;
-        }
-    }
-
-    private void updateStatusBarTitle() {
-        CarFragment fragment = (CarFragment) getSupportFragmentManager().findFragmentByTag(mCurrentFragmentTag);
-        if(fragment!=null)
-            getCarUiController().getStatusBarController().setTitle(fragment.getTitle());
     }
 }

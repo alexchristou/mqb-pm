@@ -6,6 +6,7 @@ import android.content.res.TypedArray;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.util.Log;
@@ -17,13 +18,13 @@ import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+
 import com.github.anastr.speedviewlib.Speedometer;
 import com.github.anastr.speedviewlib.components.Indicators.ImageIndicator;
-import com.google.android.apps.auto.sdk.StatusBarController;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 public class StopwatchFragment extends CarFragment {
@@ -36,16 +37,22 @@ public class StopwatchFragment extends CarFragment {
 
 
     View btnStart, btnPause, btnReset, btnLap;
-    long MillisecondTime, StartTime, TimeBuff, UpdateTime = 0L ;
-    Handler handler;
-    int Seconds, Minutes, MilliSeconds, Laps ;
-    long Hours;
+    private static final String STATE_STARTED = "started";
+    private static final String STATE_BEFORE = "before";
+    private static final String STATE_LAPS = "laps";
+
+    // Not part of the views, so the time goes on when they are created again.
+    /** When it was started, or 0 while it stands still. */
+    private long mStarted;
+    /** The time from before the last pause. */
+    private long mBefore;
+    /** Where the needle is, in seconds. */
+    private long mNeedle = -1;
+    private ArrayList<String> mLaps = new ArrayList<>();
+    private final Handler handler = new Handler(Looper.getMainLooper());
     ListView listView ;
-    String[] ListElements = new String[] {  };
     private Speedometer mStopwatch;
 
-
-    List<String> ListElementsArrayList ;
 
     ArrayAdapter<String> adapter ;
 
@@ -54,22 +61,28 @@ public class StopwatchFragment extends CarFragment {
     }
 
     @Override
-    protected void setupStatusBar(StatusBarController sc) {
-
-    }
-
-    @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Log.i(TAG, "onCreate");
+        if (savedInstanceState != null) {
+            mStarted = savedInstanceState.getLong(STATE_STARTED);
+            mBefore = savedInstanceState.getLong(STATE_BEFORE);
+            mLaps = savedInstanceState.getStringArrayList(STATE_LAPS);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putLong(STATE_STARTED, mStarted);
+        state.putLong(STATE_BEFORE, mBefore);
+        state.putStringArrayList(STATE_LAPS, mLaps);
     }
 
     @Override
     public void onAttach(Context context) {
         super.onAttach(context);
         Log.i(TAG, "onAttach");
-
-        setTitle(getContext().getString(R.string.activity_stopwatch_title));
     }
 
     @Override
@@ -95,7 +108,6 @@ public class StopwatchFragment extends CarFragment {
         btnPause=rootView.findViewById(R.id.imgbtnSwPause);
         btnLap=rootView.findViewById(R.id.imgbtnSwSaveLap);
         listView=rootView.findViewById(R.id.listSwLaps);
-        Laps = 1;
         mStopwatch = rootView.findViewById(R.id.dialMeasStopWatch);
 
         textSwTimer.setTypeface(typeface);
@@ -136,81 +148,35 @@ public class StopwatchFragment extends CarFragment {
 
 
 
-        handler = new Handler();
-
-        ListElementsArrayList = new ArrayList<String>(Arrays.asList(ListElements));
-
-        adapter = new ArrayAdapter<String>(getContext(),R.layout.list_lap_item, ListElementsArrayList
-        );
-
+        adapter = new ArrayAdapter<>(getContext(), R.layout.list_lap_item, mLaps);
         listView.setAdapter(adapter);
-        btnStart.setOnClickListener(new View.OnClickListener(){
-            @Override
-            public void onClick(View view)
-            {
-                StartTime = SystemClock.uptimeMillis();
-                handler.postDelayed(runnable,0);
-                btnStart.setVisibility(View.INVISIBLE);
-                btnPause.setVisibility(View.VISIBLE);
-                btnReset.setVisibility(View.INVISIBLE);
-            //    reset.setEnabled(false);
-                btnLap.setVisibility(View.VISIBLE);
-            }
+        btnStart.setOnClickListener(v -> {
+            mStarted = SystemClock.elapsedRealtime();
+            showButtons();
+            runnable.run();
         });
-
-        btnPause.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-
-                TimeBuff += MillisecondTime;
-
-                handler.removeCallbacks(runnable);
-
-                //reset.setEnabled(true);
-                btnReset.setVisibility(View.VISIBLE);
-
-                btnPause.setVisibility(View.INVISIBLE);
-                btnStart.setVisibility(View.VISIBLE);
-            }
+        btnPause.setOnClickListener(v -> {
+            mBefore = elapsed();
+            mStarted = 0;
+            handler.removeCallbacks(runnable);
+            showTime();
+            showButtons();
         });
-
-        btnReset.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-
-                MillisecondTime = 0L ;
-                StartTime = 0L ;
-                TimeBuff = 0L ;
-                UpdateTime = 0L ;
-                Seconds = 0 ;
-                Minutes = 0 ;
-                Hours = 0 ;
-                MilliSeconds = 0 ;
-                Laps = 1;
-
-                textSwTimer.setText("00:00");
-                textSeconds.setText("00");
-                mStopwatch.speedTo(0,1000);
-                ListElementsArrayList.clear();
-                textTimer.setText("00:00:00:000");
-
-                adapter.notifyDataSetChanged();
-            }
+        btnReset.setOnClickListener(v -> {
+            mBefore = 0;
+            mLaps.clear();
+            adapter.notifyDataSetChanged();
+            showTime();
         });
-
-
-        btnLap.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-
-                ListElementsArrayList.add(Laps+": "+ ((textTimer.getText().toString())));
-                Laps = Laps + 1;
-                adapter.notifyDataSetChanged();
-
-            }
+        btnLap.setOnClickListener(v -> {
+            mLaps.add((mLaps.size() + 1) + ": " + formatInterval(elapsed()));
+            adapter.notifyDataSetChanged();
         });
-
-
+        showButtons();
+        showTime();
+        if (mStarted != 0) {
+            runnable.run();
+        }
         return rootView;
     }
 
@@ -222,33 +188,50 @@ public class StopwatchFragment extends CarFragment {
         return String.format("%02d:%02d:%02d.%03d", hr, min, sec, ms);
     }
 
-    public Runnable runnable = new Runnable() {
+    private long elapsed() {
+        return mBefore + (mStarted == 0 ? 0 : SystemClock.elapsedRealtime() - mStarted);
+    }
 
-        public void run() {
+    private void showButtons() {
+        boolean running = mStarted != 0;
+        btnStart.setVisibility(running ? View.INVISIBLE : View.VISIBLE);
+        btnPause.setVisibility(running ? View.VISIBLE : View.INVISIBLE);
+        btnReset.setVisibility(running ? View.INVISIBLE : View.VISIBLE);
+        btnLap.setVisibility(View.VISIBLE);
+    }
 
-            MillisecondTime = SystemClock.uptimeMillis() - StartTime;
-
-            UpdateTime = TimeBuff + MillisecondTime;
-
-            Seconds = (int) (UpdateTime / 1000);
-
-            Minutes = Seconds / 60;
-
-            Hours = TimeUnit.MILLISECONDS.toHours(UpdateTime);
-
-            Seconds = Seconds % 60;
-
-            MilliSeconds = (int) (UpdateTime % 1000);
-
-            textSwTimer.setText((String.format("%02d", Hours)) +":" +(String.format("%02d", Minutes)));
-            textSeconds.setText(String.format("%02d", Seconds));
-            textTimer.setText(formatInterval(UpdateTime));
-            mStopwatch.speedTo(Seconds);
-
-            handler.postDelayed(this, 0);
+    private void showTime() {
+        long time = elapsed();
+        long seconds = time / 1000;
+        textSwTimer.setText(String.format(Locale.US, "%02d:%02d", seconds / 3600, seconds / 60 % 60));
+        textSeconds.setText(String.format(Locale.US, "%02d", seconds % 60));
+        textTimer.setText(formatInterval(time));
+        // Every call starts the movement again, so only when there is something to move.
+        if (mNeedle != seconds % 60) {
+            mNeedle = seconds % 60;
+            mStopwatch.speedTo(mNeedle);
         }
+    }
 
+    private final Runnable runnable = new Runnable() {
+        @Override
+        public void run() {
+            // Nobody sees it on another page. The time itself does not depend on this.
+            if (!isHidden()) {
+                showTime();
+            }
+            handler.removeCallbacks(this);
+            handler.postDelayed(this, isHidden() ? 250 : 16);
+        }
     };
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && textTimer != null) {
+            showTime();
+        }
+    }
 
     @Override
     public void onStart() {
@@ -271,6 +254,9 @@ public class StopwatchFragment extends CarFragment {
     @Override
     public void onDestroyView() {
         Log.i(TAG, "onDestroyView");
+        handler.removeCallbacks(runnable);
+        textTimer = null;
+        mNeedle = -1;
         super.onDestroyView();
     }
 

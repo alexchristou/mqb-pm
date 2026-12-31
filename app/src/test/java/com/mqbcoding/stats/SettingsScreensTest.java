@@ -3,7 +3,6 @@ package com.mqbcoding.stats;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
@@ -100,10 +99,12 @@ public class SettingsScreensTest {
 
     private void picture(String suffix) throws Exception {
         mStored.edit().putString("selectedTheme", "Skoda vRS").putString("selectedFont", "skoda")
-                .putString("selectedBackground", "background_incar_skoda").putBoolean("d2_active", true).commit();
+                .putString("selectedBackground", "background_incar_skoda").commit();
         open();
-        Screens.save("phone-dashboards-" + suffix, window());
-        Dialog data = openPicker(screen(SettingsScreen.DASHBOARD_1), "selectedClockLeft1");
+        Screens.save("phone-gauges3-" + suffix, window());
+        choose(R.id.unit_false);
+        Screens.save("phone-gauges2-" + suffix, window());
+        Dialog data = openPicker(screen(SettingsScreen.GAUGES), "selectedClockLeft1");
         Screens.save("phone-pick-data-" + suffix, window(), data.getWindow().getDecorView());
         data.dismiss();
         SettingsFragment look = show(SettingsScreen.APPEARANCE);
@@ -123,8 +124,8 @@ public class SettingsScreensTest {
         Screens.save("phone-more-" + suffix, window());
         show(SettingsScreen.UPLOAD);
         Screens.save("phone-upload-" + suffix, window());
-        show(SettingsScreen.DASHBOARD_5);
-        Screens.save("phone-service-" + suffix, window());
+        show(SettingsScreen.ABOUT);
+        Screens.save("phone-about-" + suffix, window());
     }
 
     // Android 11 has no wallpaper colours, so these show the app's own palette.
@@ -143,13 +144,12 @@ public class SettingsScreensTest {
     @Test
     public void backLeavesSubScreensFirst() {
         open();
-        show(SettingsScreen.DASHBOARD_3);
         show(SettingsScreen.MORE);
         show(SettingsScreen.UPLOAD);
         mActivity.getOnBackPressedDispatcher().onBackPressed();
         assertTrue(screen(SettingsScreen.MORE).isVisible());
         mActivity.getOnBackPressedDispatcher().onBackPressed();
-        assertTrue(screen(SettingsScreen.DASHBOARD_3).isVisible());
+        assertTrue(screen(SettingsScreen.GAUGES).isVisible());
         assertFalse(mActivity.isFinishing());
         mActivity.getOnBackPressedDispatcher().onBackPressed();
         assertTrue(mActivity.isFinishing());
@@ -182,7 +182,7 @@ public class SettingsScreensTest {
     @Test
     public void pickingAValueStoresIt() {
         open();
-        SettingsFragment first = screen(SettingsScreen.DASHBOARD_1);
+        SettingsFragment first = screen(SettingsScreen.GAUGES);
         Dialog sheet = openPicker(first, "selectedClockLeft1");
         ((TextView) sheet.findViewById(R.id.sheet_search)).setText("gearbox");
         idle();
@@ -210,19 +210,39 @@ public class SettingsScreensTest {
         assertEquals("55", mStored.getString("fueltanksize", null));
     }
 
+    private void choose(int button) {
+        screen(SettingsScreen.GAUGES).requireView().findViewById(button).performClick();
+        idle();
+    }
+
     @Test
-    public void theNavigationCardStaysAway() {
+    public void twoGaugesHideTheCentreOneAndKeepItsChoice() {
+        mStored.edit().putString("selectedClockCenter1", "exlap-coolantTemperature").commit();
         open();
-        Preference card = screen(SettingsScreen.DASHBOARD_1).findPreference("ui_navigation_card");
-        assertTrue(card.isVisible());
-        window().findViewById(R.id.card_dismiss).performClick();
+        SettingsFragment gauges = screen(SettingsScreen.GAUGES);
+        assertTrue(gauges.findPreference("selectedClockCenter1").isVisible());
+        assertEquals(View.VISIBLE, window().findViewById(R.id.preview_center).getVisibility());
+        choose(R.id.unit_false);
+        assertEquals(false, mStored.getAll().get("threeGauges"));
+        assertFalse(gauges.findPreference("selectedClockCenter1").isVisible());
+        View group = window().findViewById(R.id.preview_center).getRootView().findViewById(R.id.unit_group);
+        assertTrue("as wide as the preview", group.getWidth() >= window().getWidth() * 0.9);
+        assertEquals(View.GONE, window().findViewById(R.id.preview_center).getVisibility());
+        assertEquals("First from the top", gauges.findPreference("selectedView1_1").getTitle().toString());
+        assertEquals("exlap-coolantTemperature", mStored.getString("selectedClockCenter1", null));
+        choose(R.id.unit_true);
+        assertTrue(gauges.findPreference("selectedClockCenter1").isVisible());
+        assertEquals("Coolant temperature", gauges.findPreference("selectedClockCenter1").getSummary().toString());
+    }
+
+    /** Android can bring back a screen that was open before an update. */
+    @Test
+    public void aScreenFromAnOlderVersionDoesNotCrash() {
+        android.os.Bundle old = new android.os.Bundle();
+        old.putString("screen", "TWO_GAUGES");
+        mActivity = Robolectric.buildActivity(SettingsActivity.class).setup(old).get();
         idle();
-        assertFalse(card.isVisible());
-        mController.recreate();
-        mActivity = mController.get();
-        idle();
-        assertFalse(screen(SettingsScreen.DASHBOARD_1).findPreference("ui_navigation_card").isVisible());
-        assertNull(mStored.getAll().get("navigationCardDismissed"));
+        assertTrue(screen(SettingsScreen.GAUGES).isVisible());
     }
 
     @Test
@@ -230,7 +250,7 @@ public class SettingsScreensTest {
         open();
         show(SettingsScreen.MORE);
         assertEquals(true, mStored.getAll().get("selectTemperatureUnit"));
-        window().findViewById(R.id.unit_false).performClick();
+        screen(SettingsScreen.MORE).requireView().findViewById(R.id.unit_false).performClick();
         idle();
         assertEquals(false, mStored.getAll().get("selectTemperatureUnit"));
     }

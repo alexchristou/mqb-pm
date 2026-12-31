@@ -30,11 +30,6 @@
             android:summaryOff="@string/pref_omit_empty_readings_summary_off" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/ui_group_navigation">
-        <Preference
-            android:key="ui_notification_access"
-            android:persistent="false"
-            android:title="@string/ui_turns_row"
-            android:widgetLayout="@layout/pref_widget_chevron" />
         <SwitchPreferenceCompat
             android:key="showStreetNameInTitle"
             android:defaultValue="true"
@@ -54,14 +49,6 @@
             android:summaryOn="@string/pref_location_force_geocoding_summary_on"
             android:summaryOff="@string/pref_location_force_geocoding_summary_off"
             android:dependency="useGoogleGeocoding" />
-        <com.mqbcoding.stats.ChoicePreference
-            android:key="locationSourceData"
-            android:defaultValue="Google Maps"
-            android:title="@string/pref_location_DataSource"
-            android:entries="@array/LocationDataSource"
-            android:entryValues="@array/LocationValueSource"
-            app:pickerStyle="list"
-            app:unsetValue="Geocoding" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/pref_providers_category_title">
         <Preference
@@ -82,12 +69,12 @@
             android:summary="@string/ui_advanced_upload_summary"
             android:widgetLayout="@layout/pref_widget_chevron" />
     </PreferenceCategory>
-    <PreferenceCategory android:title="@string/ui_about">
+    <PreferenceCategory>
         <Preference
-            android:key="ui_version"
+            android:key="ui_open_about"
             android:persistent="false"
-            android:selectable="false"
-            android:title="@string/ui_version"
-            android:summary="@string/app_version" />
+            android:title="@string/ui_about"
+            android:summary="@string/ui_about_summary"
+            android:widgetLayout="@layout/pref_widget_chevron" />
     </PreferenceCategory>
 </PreferenceScreen>

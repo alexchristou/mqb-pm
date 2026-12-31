@@ -1,4 +1,4 @@
-# Reviving Performance Monitor (0.90.0)
+# Reviving Performance Monitor (0.94.0)
 
 ## Why it stopped working
 
@@ -38,19 +38,44 @@ fits a free-form gauge dashboard.
 
 ### Look and feel (0.90.0)
 
-- Phone: Material 3 settings with four tabs, one tab per dashboard, light and dark mode, sheets with
+- Phone: Material 3 settings with four tabs, light and dark mode, sheets with
   pictures, font samples and search. `SettingsScreen` lists every page.
-- Car: larger buttons in the colour of the chosen theme. Arrows only show when there is more than one
-  dashboard. The gauges are where they were in 0.89.0. The newer ConstraintLayout needed the left one
-  anchored to the top of its parent for that.
+- Car: larger buttons in the colour of the chosen theme.
 - Leaving a screen before the data service has connected no longer crashes.
 - Unchanged: gauge faces, themes, backgrounds, fonts, telemetry, and every stored setting.
   `SettingsKeptTest` compares them with the list from 0.89.0.
 - Material components are for the phone only. The car SDK hosts its screens without an activity, so
   they use plain views. `CarHostTest` runs them in a similar host.
-- The Service page was never finished in the original app. Its switch is kept, with a note saying so.
 - Known and left alone: the last RPM alert is saved as `engineSpeedESWarn` but read as
   `engineSpeedESWarm` in `EngineSpeedMonitor.kt`, so changing it has no effect.
+
+### One dashboard, stats and a stopwatch (0.94.0)
+
+The car screen has three pages: Gauges, Stats and Stopwatch. There is no menu.
+
+- Swipe to change pages, or tap a dot, or turn the knob to a dot and press it. The next page is on the
+  right, and after the last one the first one comes back (`CarPages`, `SwipeLayout`, `PageDots`).
+- The pages stay loaded, so the stopwatch, its laps, the graphs and the place in the list are kept. The
+  open page also comes back when the car screen is created again.
+- Details of a value in Stats have a Back button. Swiping or tapping a dot leaves them too.
+- Gauges shows 3 or 2 gauges, chosen on the phone (`threeGauges`, 3 by default). Both use the choices
+  of the old Dashboard 1. With 2 gauges the centre choice is hidden but kept.
+- Removed: dashboards 2 to 5, the two-gauge dashboard, titles, the consumption and service pages,
+  Credits on the car screen, and navigation instructions. Credits and the licence are on the phone
+  under More > About.
+- Stored settings of removed pages are not deleted, only no longer read. `SettingsKeptTest` lists them.
+  A gauge that was set to navigation instructions shows its usual value.
+- Navigation instructions were removed because Google Maps posted no navigation notification while it
+  ran on Android Auto (seen on 29 December 2026 with Maps 26.51 and Android Auto 18.3 in the Desktop
+  Head Unit). The app no longer has a notification service.
+
+### Simpler car screen (0.91.0)
+
+- The title, the line and the arrows are gone.
+- The line is part of the background pictures. `CarLook.background` uses them from below the line, so
+  the files are unchanged. The phone preview does the same.
+- The gauges are centred in the free height, so the lower small values are no longer cut off at 384
+  pixels. With the proximity option they used to slide; now they stay and only the labels appear.
 
 ## Build
 
@@ -90,6 +115,8 @@ Android 8 and later.
 | Launcher: Customize launcher | Listed and ticked, no `Package DENIED` line |
 | Car: open the dashboard | Gauges and icons appear, no crash |
 | Car: engine running, a few minutes | Values change |
+| Car: swipe left and right, tap the dots | Gauges, Stats, Stopwatch, and round again |
+| Car: swipe in from the left edge | No side menu opens |
 | Car: unplug and plug in again | Dashboard and data come back |
 
 After a car test, without disconnecting the phone from power or restarting it:
@@ -130,4 +157,5 @@ Uninstall `com.mqbcoding.stats`. The AAAD copy is a separate app and stays. For 
 
 - The car showing the app. On the phone, Android Auto lists it in Customize launcher.
 - The dashboard drawing on the real head unit. It does draw in the Desktop Head Unit.
+- Real finger swipes and the knob on the head unit, and that no side menu opens from the edge.
 - Live data from the VAG service. The last car test crashed before any arrived.

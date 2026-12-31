@@ -1,0 +1,101 @@
+package com.mqbcoding.stats;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.os.Build;
+import android.util.AttributeSet;
+import android.view.View;
+import android.widget.LinearLayout;
+
+/**
+ * One dot for each page. They can be tapped and chosen with a rotary knob, for cars that do not
+ * pass on swipes. The dark band keeps them visible on a light background.
+ */
+public class PageDots extends LinearLayout {
+    interface Listener {
+        void onDot(int page);
+    }
+
+    static final int HEIGHT_DP = 74;
+    private static final int WIDTH_DP = 44;
+    private static final int[] NAMES = {
+            R.string.ui_tab_gauges, R.string.car_stats, R.string.activity_stopwatch_title};
+
+    private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float mDensity = getResources().getDisplayMetrics().density;
+    private Listener mListener;
+
+    public PageDots(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        setWillNotDraw(false);
+        for (int i = 0; i < NAMES.length; i++) {
+            int page = i;
+            Dot dot = new Dot(context);
+            dot.setContentDescription(context.getString(NAMES[i]));
+            dot.setOnClickListener(v -> {
+                if (mListener != null) {
+                    mListener.onDot(page);
+                }
+            });
+            addView(dot, new LayoutParams(Math.round(WIDTH_DP * mDensity), Math.round(HEIGHT_DP * mDensity)));
+        }
+    }
+
+    void setListener(Listener listener) {
+        mListener = listener;
+    }
+
+    void select(int page) {
+        for (int i = 0; i < getChildCount(); i++) {
+            getChildAt(i).setSelected(i == page);
+        }
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        float half = 16 * mDensity;
+        float middle = getHeight() / 2f;
+        mPaint.setColor(0xCC16161A);
+        canvas.drawRoundRect(4 * mDensity, middle - half, getWidth() - 4 * mDensity, middle + half, half, half, mPaint);
+    }
+
+    private static final class Dot extends View {
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float mDensity = getResources().getDisplayMetrics().density;
+
+        Dot(Context context) {
+            super(context);
+            setFocusable(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                setDefaultFocusHighlightEnabled(false);
+            }
+        }
+
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float x = getWidth() / 2f;
+            float y = getHeight() / 2f;
+            if (isPressed()) {
+                mPaint.setStyle(Paint.Style.FILL);
+                mPaint.setColor(0xFF6A6E78);
+                canvas.drawCircle(x, y, 16 * mDensity, mPaint);
+            }
+            if (isFocused()) {
+                mPaint.setStyle(Paint.Style.STROKE);
+                mPaint.setStrokeWidth(3 * mDensity);
+                mPaint.setColor(0xFFFFFFFF);
+                canvas.drawCircle(x, y, 14 * mDensity, mPaint);
+            }
+            mPaint.setStyle(Paint.Style.FILL);
+            mPaint.setColor(isSelected() ? 0xFFFFFFFF : 0xFFA6A6AE);
+            canvas.drawCircle(x, y, (isSelected() ? 7 : 4.5f) * mDensity, mPaint);
+        }
+    }
+}

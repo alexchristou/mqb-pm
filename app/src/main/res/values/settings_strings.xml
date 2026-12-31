@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ui_tab_dashboards">Dashboards</string>
+    <string name="ui_tab_gauges">Gauges</string>
     <string name="ui_tab_alerts">Alerts</string>
     <string name="ui_tab_more">More</string>
-    <string name="ui_dashboard_n">Dashboard %1$d</string>
-    <string name="ui_show_in_car">Show in car</string>
-    <string name="ui_show_in_car_on">Reachable with the arrows on the car screen</string>
-    <string name="ui_show_in_car_off">Skipped on the car screen</string>
-    <string name="ui_consumption_text">Shows fuel and power consumption. It has a fixed layout, so there is nothing else to set.</string>
-    <string name="ui_service_text">This page was never finished, so the car screen skips it even when this is on.</string>
-    <string name="ui_group_name">Name</string>
     <string name="ui_group_gauges">Gauges</string>
     <string name="ui_group_values">Values between the gauges</string>
     <string name="ui_group_look">Look</string>
@@ -18,31 +11,22 @@
     <string name="ui_value_2">Top right</string>
     <string name="ui_value_3">Bottom left</string>
     <string name="ui_value_4">Bottom right</string>
-    <string name="ui_name_title">Dashboard name</string>
     <string name="ui_empty_value">Not set</string>
     <string name="ui_group_steering">Steering</string>
     <string name="ui_group_shift">Shift alerts</string>
     <string name="ui_group_units">Units and values</string>
-    <string name="ui_group_navigation">Location and navigation</string>
+    <string name="ui_group_navigation">Street name</string>
     <string name="ui_shift_first">First alert</string>
     <string name="ui_shift_second">Second alert</string>
     <string name="ui_shift_last">Last alert</string>
     <string name="ui_unit_rpm">rpm</string>
     <string name="ui_unit_litres">L</string>
-    <string name="ui_turns_title">Show Google Maps turns in the car</string>
-    <string name="ui_turns_text">With notification access, the dashboard can show your next Google Maps turn at the top. The app only uses Google Maps navigation notifications.</string>
-    <string name="ui_not_now">Not now</string>
-    <string name="ui_open_settings">Open settings</string>
-    <string name="ui_turns_row">Google Maps turns</string>
-    <string name="ui_turns_row_on">On. The dashboard shows your next turn.</string>
-    <string name="ui_turns_row_off">Off. Tap to allow notification access.</string>
     <string name="ui_advanced_upload">BigQuery upload</string>
     <string name="ui_advanced_upload_summary">Advanced: send log files to your own Google Cloud project</string>
     <string name="ui_group_upload_target">Where to upload</string>
     <string name="ui_group_upload_actions">Uploads</string>
     <string name="ui_logging_needed">Turn on “Log car telemetry” first</string>
     <string name="ui_about">About</string>
-    <string name="ui_version">Version</string>
     <string name="ui_back">Back</string>
     <string name="ui_search_data">Search car data</string>
     <string name="ui_search_nothing">Nothing matches your search</string>
@@ -60,11 +44,25 @@
     <string name="ui_selected">Selected</string>
     <string name="ui_preview_gauge">%1$s: %2$s</string>
     <string name="ui_no_providers">No provider apps found</string>
-    <string name="car_previous_dashboard">Previous dashboard</string>
-    <string name="car_next_dashboard">Next dashboard</string>
     <string name="car_sw_start">Start</string>
     <string name="car_sw_pause">Pause</string>
     <string name="car_sw_lap">Save lap</string>
     <string name="car_sw_reset">Reset</string>
     <string name="car_waiting_for_data">Waiting for car data</string>
+    <string name="car_stats">Stats</string>
+    <string name="ui_three_gauges">3 gauges</string>
+    <string name="ui_two_gauges">2 gauges</string>
+    <string name="ui_two_value_1">First from the top</string>
+    <string name="ui_two_value_2">Second</string>
+    <string name="ui_two_value_3">Third</string>
+    <string name="ui_two_value_4">Fourth</string>
+    <string name="ui_about_summary">Version, authors and licence</string>
+    <string name="ui_about_author" translatable="false">Chillout</string>
+    <string name="ui_about_based_on" translatable="false">Martoreto</string>
+    <string name="ui_about_thanks" translatable="false">mobrembski, lucas-m-g, meich, borconi, mikhailkozlov, javigody, nerone, illclown, divacky, calfredop</string>
+    <string name="ui_about_licence">Licence</string>
+    <string name="ui_about_gpl">GNU General Public License, version 3</string>
+    <string name="ui_about_gpl_text">You may use, change and share this app under this licence. It comes without any warranty.</string>
+    <string name="ui_about_source">Original source code</string>
+    <string name="ui_about_source_text">This is a changed version of jilleb/mqb-pm.</string>
 </resources>

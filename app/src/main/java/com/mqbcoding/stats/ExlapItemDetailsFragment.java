@@ -18,7 +18,6 @@ import android.widget.TextView;
 
 import com.github.martoreto.aauto.vex.CarStatsClient;
 import com.github.martoreto.aauto.vex.FieldSchema;
-import com.google.android.apps.auto.sdk.StatusBarController;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -44,11 +43,6 @@ public class ExlapItemDetailsFragment extends CarFragment {
 
     public ExlapItemDetailsFragment() {
         // Required empty public constructor
-    }
-
-    @Override
-    protected void setupStatusBar(StatusBarController sc) {
-
     }
 
     @Override
@@ -131,7 +125,10 @@ public class ExlapItemDetailsFragment extends CarFragment {
 
     @Override
     public void onPause() {
-        mStatsClient.unregisterListener(mCarStatsListener);
+        // Null when the screen is left before the service has connected.
+        if (mStatsClient != null) {
+            mStatsClient.unregisterListener(mCarStatsListener);
+        }
         getContext().unbindService(mServiceConnection);
         updateTimer.cancel();
         Log.i(TAG, "onDeactivate");
@@ -161,7 +158,7 @@ public class ExlapItemDetailsFragment extends CarFragment {
             mStatsClient.registerListener(mCarStatsListener);
             Map<String, Object> currentValues = mStatsClient.getMergedMeasurements();
             if (currentValues.containsKey(selectedKey)) {
-                currentValue = (String)currentValues.get(selectedKey);
+                currentValue = String.valueOf(currentValues.get(selectedKey));
             }
         }
 

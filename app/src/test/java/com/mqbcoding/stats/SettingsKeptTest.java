@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-/** The car screens read these settings by name, so 0.90.0 must store exactly what 0.89.0 stored. */
+/** The car screens read these settings by name, so they must stay what they were in 0.89.0. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, application = android.app.Application.class)
 public class SettingsKeptTest {
@@ -42,6 +42,20 @@ public class SettingsKeptTest {
         String defaultValue;
         List<String> values;
     }
+
+    private static final List<String> ADDED = Arrays.asList("threeGauges");
+
+    /** Not used since 0.94.0, which has one dashboard. What is stored stays, for a return to an older version. */
+    private static final List<String> RETIRED = Arrays.asList("d2_active", "d3_active", "d4_active", "d5_active",
+            "performanceTitle1", "performanceTitle2", "performanceTitle3", "locationSourceData",
+            "selectedClockLeft2", "selectedClockCenter2", "selectedClockRight2",
+            "selectedClockLeft3", "selectedClockCenter3", "selectedClockRight3",
+            "selectedView1_2", "selectedView2_2", "selectedView3_2", "selectedView4_2",
+            "selectedView1_3", "selectedView2_3", "selectedView3_3", "selectedView4_3");
+
+    /** Only in 0.93.0, and retired in the same way. */
+    private static final List<String> TWO_GAUGES_0_93 = Arrays.asList("performanceTitle6", "selectedClockLeft6",
+            "selectedClockRight6", "selectedView1_6", "selectedView2_6", "selectedView3_6", "selectedView4_6");
 
     private final Map<String, Old> mOld = new TreeMap<>();
     private final Map<String, Preference> mNew = new TreeMap<>();
@@ -99,8 +113,16 @@ public class SettingsKeptTest {
         inflateAll();
         TreeSet<String> names = new TreeSet<>(mNew.keySet());
         names.removeIf(key -> key.startsWith("ui_"));
-        assertEquals(mOld.keySet(), names);
+        assertTrue(names.containsAll(ADDED));
+        names.removeAll(ADDED);
+        TreeSet<String> expected = new TreeSet<>(mOld.keySet());
+        assertTrue(expected.containsAll(RETIRED));
+        expected.removeAll(RETIRED);
+        assertEquals(expected, names);
         for (Map.Entry<String, Old> entry : mOld.entrySet()) {
+            if (RETIRED.contains(entry.getKey())) {
+                continue;
+            }
             Preference now = mNew.get(entry.getKey());
             boolean yesNo = now instanceof TwoStatePreference || now instanceof UnitPreference;
             assertEquals(entry.getKey(), entry.getValue().type.equals("boolean"), yesNo);
@@ -125,7 +147,11 @@ public class SettingsKeptTest {
                         ? (Object) Boolean.valueOf(old.defaultValue) : old.defaultValue);
             }
         }
-        assertEquals(expected, new TreeMap<>(stored().getAll()));
+        Map<String, Object> now = new TreeMap<>(stored().getAll());
+        assertEquals(true, now.get("threeGauges"));
+        now.keySet().removeAll(ADDED);
+        expected.keySet().removeAll(RETIRED);
+        assertEquals(expected, now);
     }
 
     @Test
@@ -139,11 +165,17 @@ public class SettingsKeptTest {
                 edit.putString(entry.getKey(), old.values == null ? "77" : old.values.get(old.values.size() - 1));
             }
         }
+        for (String key : TWO_GAUGES_0_93) {
+            edit.putString(key, "navigation");
+        }
+        edit.putBoolean("d6_active", true);
         edit.commit();
         Map<String, ?> before = new HashMap<>(stored().getAll());
         storeDefaults();
         inflateAll();
-        assertEquals(before, stored().getAll());
+        Map<String, ?> after = new HashMap<>(stored().getAll());
+        after.keySet().removeAll(ADDED);
+        assertEquals(before, after);
     }
 
     @Test

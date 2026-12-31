@@ -1,205 +1,200 @@
 <?xml version="1.0" encoding="utf-8"?>
-
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools">
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="74dp">
 
-    <TextView
-        android:id="@+id/fragment_item_details_tv_itemName"
-        android:layout_width="329dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="64dp"
-        android:text="@string/item_details_name"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_itemName_value"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="488dp"
-        android:layout_marginEnd="32dp"
-        android:layout_marginTop="32dp"
-        android:textAppearance="@style/CarBody2"
-        android:singleLine="true"
-        android:ellipsize="marquee"
-        android:scrollHorizontally="true"
-        android:focusable="true"
-        android:focusableInTouchMode="true"
-        android:marqueeRepeatLimit="marquee_forever"
-        app:layout_constraintLeft_toLeftOf="@id/fragment_item_details_tv_itemName"
-        app:layout_constraintBaseline_toBaselineOf="@id/fragment_item_details_tv_itemName"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_minVal_name"
-        android:layout_width="329dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="32dp"
-        android:text="@string/item_details_minimum"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/fragment_item_details_tv_itemName"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_minVal_value"
-        android:layout_width="192dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:layout_marginStart="160dp"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintLeft_toRightOf="@id/fragment_item_details_tv_itemName"
-        app:layout_constraintBaseline_toBaselineOf="@id/fragment_item_details_tv_minVal_name"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_minVal_unit"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="32dp"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintEnd_toEndOf="@id/fragment_item_details_tv_minVal_value"
-        app:layout_constraintBaseline_toBaselineOf="@id/fragment_item_details_tv_minVal_value"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_maxVal"
-        android:layout_width="329dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="32dp"
-        android:text="@string/item_details_maximum"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/fragment_item_details_tv_minVal_name"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_maxVal_value"
-        android:layout_width="192dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintLeft_toLeftOf="@id/fragment_item_details_tv_minVal_value"
-        app:layout_constraintBaseline_toBaselineOf="@id/fragment_item_details_tv_maxVal"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_maxVal_unit"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="32dp"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintEnd_toEndOf="@id/fragment_item_details_tv_maxVal_value"
-        app:layout_constraintBaseline_toBaselineOf="@id/fragment_item_details_tv_maxVal_value"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_resVal"
-        android:layout_width="329dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="32dp"
-        android:text="@string/item_details_resolution"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/fragment_item_details_tv_maxVal"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_resVal_value"
-        android:layout_width="192dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintLeft_toLeftOf="@id/fragment_item_details_tv_minVal_value"
-        app:layout_constraintBaseline_toBaselineOf="@id/fragment_item_details_tv_resVal"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_resVal_unit"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="32dp"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintEnd_toEndOf="@id/fragment_item_details_tv_resVal_value"
-        app:layout_constraintBaseline_toBaselineOf="@id/fragment_item_details_tv_resVal_value"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_currentValue"
-        android:layout_width="329dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="32dp"
-        android:text="@string/item_details_current"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/fragment_item_details_tv_resVal"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_currentValue_value"
-        android:layout_width="192dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintLeft_toLeftOf="@id/fragment_item_details_tv_minVal_value"
-        app:layout_constraintBaseline_toBaselineOf="@id/fragment_item_details_tv_currentValue"
-        android:textStyle="bold"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_currentValue_unit"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="32dp"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintEnd_toEndOf="@id/fragment_item_details_tv_currentValue_value"
-        app:layout_constraintBaseline_toBaselineOf="@id/fragment_item_details_tv_currentValue_value"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_descr"
-        android:layout_width="329dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
-        android:layout_marginTop="32dp"
-        android:text="@string/item_details_desciption"
-        android:textAppearance="@style/CarBody2"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/fragment_item_details_tv_currentValue"
-        tools:textColor="@android:color/white" />
-
-    <TextView
-        android:id="@+id/fragment_item_details_tv_descr_value"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="64dp"
-        android:layout_marginTop="24dp"
-        android:textAppearance="@style/CarBody2"
-        android:textStyle="italic"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/fragment_item_details_tv_descr"
-        tools:textColor="@android:color/white" />
+        android:layout_height="76dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/items_fragment_back_btn"
-        style="@style/CarBody1"
+        <Button
+            android:id="@+id/items_fragment_back_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:background="@drawable/car_button"
+            android:drawableStart="@drawable/car_ic_back"
+            android:drawablePadding="10dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="30dp"
+            android:text="@string/ui_back"
+            android:textAllCaps="false"
+            android:textAppearance="@style/CarBody2"
+            android:textColor="@android:color/white" />
+
+        <TextView
+            android:id="@+id/fragment_item_details_tv_itemName_value"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:scrollHorizontally="true"
+            android:singleLine="true"
+            android:textAppearance="@style/CarBody2"
+            android:textColor="@android:color/white"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="80dp"
-        android:background="@drawable/car_button"
-        android:textColor="@android:color/white"
-        android:text="@string/item_details_go_back"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@drawable/car_panel"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="8dp">
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
 
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/item_details_current"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="#B3FFFFFF" />
+
+            <TextView
+                android:id="@+id/fragment_item_details_tv_currentValue_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="320dp"
+                android:maxLines="1"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="@android:color/white"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/fragment_item_details_tv_currentValue_unit"
+                android:layout_width="124dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="#B3FFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/item_details_minimum"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="#B3FFFFFF" />
+
+            <TextView
+                android:id="@+id/fragment_item_details_tv_minVal_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="320dp"
+                android:maxLines="1"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="@android:color/white" />
+
+            <TextView
+                android:id="@+id/fragment_item_details_tv_minVal_unit"
+                android:layout_width="124dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="#B3FFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/item_details_maximum"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="#B3FFFFFF" />
+
+            <TextView
+                android:id="@+id/fragment_item_details_tv_maxVal_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="320dp"
+                android:maxLines="1"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="@android:color/white" />
+
+            <TextView
+                android:id="@+id/fragment_item_details_tv_maxVal_unit"
+                android:layout_width="124dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="#B3FFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/item_details_resolution"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="#B3FFFFFF" />
+
+            <TextView
+                android:id="@+id/fragment_item_details_tv_resVal_value"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="320dp"
+                android:maxLines="1"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="@android:color/white" />
+
+            <TextView
+                android:id="@+id/fragment_item_details_tv_resVal_unit"
+                android:layout_width="124dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textAppearance="@style/CarBody2"
+                android:textColor="#B3FFFFFF" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/fragment_item_details_tv_descr_value"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="4dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:textAppearance="@style/CarBody2"
+            android:textColor="#B3FFFFFF"
+            android:textStyle="italic" />
+    </LinearLayout>
+</LinearLayout>

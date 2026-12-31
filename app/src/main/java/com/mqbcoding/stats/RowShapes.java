@@ -64,10 +64,14 @@ class RowShapes extends RecyclerView.ItemDecoration {
         int previous = -1;
         for (int i = 0; i <= group.getPreferenceCount(); i++) {
             Preference preference = i < group.getPreferenceCount() ? group.getPreference(i) : null;
-            boolean row = preference != null && preference.isVisible()
+            if (preference != null && !preference.isVisible()) {
+                // The rows around it belong together.
+                continue;
+            }
+            boolean row = preference != null
                     && !(preference instanceof PreferenceGroup)
                     && !(preference instanceof CarPreviewPreference)
-                    && !(preference instanceof NavigationCardPreference);
+                    && !"threeGauges".equals(preference.getKey());
             if (row) {
                 int position = positions.getPreferenceAdapterPosition(preference);
                 mShapes.put(position, ROW | (previous < 0 ? FIRST : 0));

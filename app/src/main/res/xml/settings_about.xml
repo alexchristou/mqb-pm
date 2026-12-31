@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory>
+        <Preference
+            android:key="ui_version"
+            android:persistent="false"
+            android:title="@string/app_name"
+            android:summary="@string/app_version"
+            android:selectable="false" />
+        <Preference
+            android:key="ui_author"
+            android:persistent="false"
+            android:title="@string/credits_author"
+            android:summary="@string/ui_about_author"
+            android:selectable="false" />
+        <Preference
+            android:key="ui_based_on"
+            android:persistent="false"
+            android:title="@string/credits_basedon"
+            android:summary="@string/ui_about_based_on"
+            android:selectable="false" />
+        <Preference
+            android:key="ui_thanks"
+            android:persistent="false"
+            android:title="@string/credits_thanks"
+            android:summary="@string/ui_about_thanks"
+            android:selectable="false" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_about_licence">
+        <Preference
+            android:key="ui_licence"
+            android:persistent="false"
+            android:title="@string/ui_about_gpl"
+            android:summary="@string/ui_about_gpl_text"
+            android:widgetLayout="@layout/pref_widget_chevron">
+            <intent
+                android:action="android.intent.action.VIEW"
+                android:data="https://www.gnu.org/licenses/gpl-3.0.html" />
+        </Preference>
+        <Preference
+            android:key="ui_source"
+            android:persistent="false"
+            android:title="@string/ui_about_source"
+            android:summary="@string/ui_about_source_text"
+            android:widgetLayout="@layout/pref_widget_chevron">
+            <intent
+                android:action="android.intent.action.VIEW"
+                android:data="https://github.com/jilleb/mqb-pm" />
+        </Preference>
+    </PreferenceCategory>
+</PreferenceScreen>

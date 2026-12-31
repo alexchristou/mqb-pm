@@ -2,21 +2,16 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <com.mqbcoding.stats.NavigationCardPreference
-        android:key="ui_navigation_card"
-        android:persistent="false" />
+    <com.mqbcoding.stats.UnitPreference
+        android:key="threeGauges"
+        android:defaultValue="true"
+        app:layout="@layout/pref_gauge_layout"
+        app:unitWhenTrue="@string/ui_three_gauges"
+        app:unitWhenFalse="@string/ui_two_gauges" />
     <com.mqbcoding.stats.CarPreviewPreference
         android:key="ui_preview"
         android:persistent="false"
-        android:selectable="false"
-        app:dashboard="1" />
-    <PreferenceCategory android:title="@string/ui_group_name">
-        <EditTextPreference
-            android:key="performanceTitle1"
-            android:title="@string/ui_name_title"
-            android:defaultValue="Performance monitor 1"
-            android:icon="@drawable/ui_slot_title" />
-    </PreferenceCategory>
+        android:selectable="false" />
     <PreferenceCategory android:title="@string/ui_group_gauges">
         <com.mqbcoding.stats.ChoicePreference
             android:key="selectedClockLeft1"
