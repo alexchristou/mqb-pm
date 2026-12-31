@@ -65,4 +65,91 @@
     <string name="ui_about_gpl_text">You may use, change and share this app under this licence. It comes without any warranty.</string>
     <string name="ui_about_source">Original source code</string>
     <string name="ui_about_source_text">This is a changed version of jilleb/mqb-pm.</string>
+    <string name="car_no_laps">No laps yet</string>
+    <string name="car_yes">Yes</string>
+    <string name="car_no">No</string>
+    <string name="ui_group_gauge_style">Gauge style</string>
+    <string name="ui_gauge_style">Style</string>
+    <string name="ui_gauge_style_theme">Theme dial</string>
+    <string name="ui_gauge_style_arc">Arc</string>
+    <string name="ui_gauge_style_segments">Segments</string>
+    <string name="ui_gauge_style_needle">Needle</string>
+    <string name="ui_gauge_style_bar">Bar</string>
+    <string name="ui_gauge_style_digital">Digital</string>
+    <string name="ui_gauge_colour">Colour</string>
+    <string name="ui_gauge_colour_needs_style">The theme dial has its own colours</string>
+    <string name="ui_gauge_colour_theme">From the theme</string>
+    <string name="ui_gauge_colour_white">White</string>
+    <string name="ui_gauge_colour_red">Red</string>
+    <string name="ui_gauge_colour_amber">Amber</string>
+    <string name="ui_gauge_colour_green">Green</string>
+    <string name="ui_gauge_colour_blue">Blue</string>
+    <string name="ui_speed_max">Speed goes up to</string>
+    <string name="ui_rpm_max">RPM goes up to</string>
+    <string name="ui_group_pages">Car pages</string>
+    <string name="ui_first_page">Opens with</string>
+    <string name="ui_stats_columns">Stats in two columns</string>
+    <string name="ui_stats_columns_summary">Shows more values at once</string>
+    <string-array name="gaugeStyleEntries">
+        <item>@string/ui_gauge_style_theme</item>
+        <item>@string/ui_gauge_style_arc</item>
+        <item>@string/ui_gauge_style_segments</item>
+        <item>@string/ui_gauge_style_needle</item>
+        <item>@string/ui_gauge_style_bar</item>
+        <item>@string/ui_gauge_style_digital</item>
+    </string-array>
+    <string-array name="gaugeStyleValues" translatable="false">
+        <item>theme</item>
+        <item>arc</item>
+        <item>segments</item>
+        <item>needle</item>
+        <item>bar</item>
+        <item>digital</item>
+    </string-array>
+    <string-array name="gaugeColourEntries">
+        <item>@string/ui_gauge_colour_theme</item>
+        <item>@string/ui_gauge_colour_white</item>
+        <item>@string/ui_gauge_colour_red</item>
+        <item>@string/ui_gauge_colour_amber</item>
+        <item>@string/ui_gauge_colour_green</item>
+        <item>@string/ui_gauge_colour_blue</item>
+    </string-array>
+    <string-array name="gaugeColourValues" translatable="false">
+        <item>theme</item>
+        <item>white</item>
+        <item>red</item>
+        <item>amber</item>
+        <item>green</item>
+        <item>blue</item>
+    </string-array>
+    <string-array name="gaugeSpeedMaxValues" translatable="false">
+        <item>160</item>
+        <item>200</item>
+        <item>240</item>
+        <item>300</item>
+    </string-array>
+    <string-array name="gaugeRpmMaxEntries" translatable="false">
+        <item>6000</item>
+        <item>7000</item>
+        <item>8000</item>
+        <item>9000</item>
+    </string-array>
+    <string-array name="gaugeRpmMaxValues" translatable="false">
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+    </string-array>
+    <string-array name="firstPageEntries">
+        <item>@string/car3d_title</item>
+        <item>@string/ui_tab_gauges</item>
+        <item>@string/car_stats</item>
+        <item>@string/activity_stopwatch_title</item>
+    </string-array>
+    <string-array name="firstPageValues" translatable="false">
+        <item>car</item>
+        <item>dashboard</item>
+        <item>readings</item>
+        <item>stopwatch</item>
+    </string-array>
 </resources>

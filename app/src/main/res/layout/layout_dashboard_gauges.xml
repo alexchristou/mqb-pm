@@ -156,6 +156,16 @@
             app:sv_withEffects="false"
             app:sv_withTremble="false" />
 
+        <ImageView
+            android:id="@+id/face_Right"
+            android:layout_width="275dp"
+            android:layout_height="275dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="@+id/dial_Right"
+            app:layout_constraintStart_toStartOf="@+id/dial_Right"
+            app:layout_constraintTop_toTopOf="@+id/dial_Right" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -253,6 +263,15 @@
             app:sv_unitUnderSpeedText="false"
             app:sv_withIndicatorLight="false" />
 
+        <ImageView
+            android:id="@+id/face_Center"
+            android:layout_width="275dp"
+            android:layout_height="275dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="@+id/dial_Center"
+            app:layout_constraintStart_toStartOf="@+id/dial_Center"
+            app:layout_constraintTop_toTopOf="@+id/dial_Center" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -352,6 +371,15 @@
             app:sv_unitUnderSpeedText="false"
             app:sv_withIndicatorLight="false" />
 
+        <ImageView
+            android:id="@+id/face_Left"
+            android:layout_width="275dp"
+            android:layout_height="275dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="@+id/dial_Left"
+            app:layout_constraintStart_toStartOf="@+id/dial_Left"
+            app:layout_constraintTop_toTopOf="@+id/dial_Left" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -398,7 +426,7 @@
             android:layout_height="200dp"
             android:layout_margin="16dp"
             app:cardBackgroundColor="@android:color/transparent"
-            app:cardCornerRadius="300dp"
+            app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -443,7 +471,7 @@
             android:layout_height="200dp"
             android:layout_margin="16dp"
             app:cardBackgroundColor="@android:color/transparent"
-            app:cardCornerRadius="300dp"
+            app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -490,7 +518,7 @@
             android:layout_height="200dp"
             android:layout_margin="16dp"
             app:cardBackgroundColor="@android:color/transparent"
-            app:cardCornerRadius="1000dp"
+            app:cardCornerRadius="0dp"
             app:cardElevation="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

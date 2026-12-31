@@ -18,23 +18,29 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
+import android.widget.GridView;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import com.github.martoreto.aauto.vex.CarStatsClient;
 import com.github.martoreto.aauto.vex.FieldSchema;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
 
 public class ReadingsViewFragment extends CarFragment {
     private final String TAG = "ReadingsViewFragment";
+    static final String PREF_TWO_COLUMNS = "statsTwoColumns";
     public static final String PREF_OMIT_EMPTY_ENTRIES = "omitEmptyEntries";
     private CarStatsClient mStatsClient;
     private Map<String, Object> mLastMeasurements = new HashMap<>();
@@ -43,7 +49,9 @@ public class ReadingsViewFragment extends CarFragment {
     private Runnable updateTimerRunnable;
     private HashMapAdapter adapter = new HashMapAdapter();
     private Timer updateTimer;
-    private HashMap<String, String> translationsMap;
+    private Map<String, String> mNames;
+    private ListView mList;
+    private GridView mGrid;
     private boolean mOmitEmptyEntries;
 
     class HashMapAdapter extends BaseAdapter {
@@ -57,14 +65,35 @@ public class ReadingsViewFragment extends CarFragment {
         }
 
         void putAll(final Map<String, Object> values) {
+            int before = mData.size();
             mData.putAll(values);
-            mKeys = mData.keySet().toArray(new String[0]);
+            if (mData.size() != before || mKeys == null) {
+                mKeys = sorted();
+            }
             notifyDataSetChanged();
+        }
+
+        /** By name, so that a value can be found again. A unit goes with its value and has no line of its own. */
+        private String[] sorted() {
+            List<String> keys = new ArrayList<>();
+            for (String key : mData.keySet()) {
+                if (!key.endsWith(CarReading.UNIT)
+                        || !mData.containsKey(key.substring(0, key.length() - CarReading.UNIT.length()))) {
+                    keys.add(key);
+                }
+            }
+            Collections.sort(keys, (a, b) -> name(a).compareToIgnoreCase(name(b)));
+            return keys.toArray(new String[0]);
+        }
+
+        private String name(String key) {
+            String name = mNames == null ? null : mNames.get(key);
+            return name == null ? key : name;
         }
 
         @Override
         public int getCount() {
-            return mData.size();
+            return mKeys == null ? 0 : mKeys.length;
         }
 
         @Override
@@ -84,35 +113,16 @@ public class ReadingsViewFragment extends CarFragment {
         @Override
         public View getView(int pos, View convertView, ViewGroup parent) {
             String key = mKeys[pos];
-            Object obj = getItem(pos);
-            String value = "";
-            if (obj != null) {
-                value = getItem(pos).toString();
-            }
-
-            String translated = key;
-            if (translationsMap != null && translationsMap.containsKey(key))
-                translated = translationsMap.get(key);
-
             if (convertView == null) {
-                convertView = LayoutInflater.from(getContext()).inflate(R.layout.list_readings_item, parent, false);
+                convertView = LayoutInflater.from(getContext()).inflate(parent instanceof GridView
+                        ? R.layout.list_readings_tile : R.layout.list_readings_item, parent, false);
             }
-            TextView tvName = convertView.findViewById(R.id.tvName);
-            TextView tvValue = convertView.findViewById(R.id.tvValue);
-            TextView tvUnit = convertView.findViewById(R.id.tvUnit);
-            tvName.setText(translated);
-            tvValue.setText(value);
-            String unit = "";
-            if (mSchema != null) {
-                FieldSchema field = mSchema.get(key);
-                if (field !=  null) {
-                    String receivedUnit = field.getUnit();
-                    if (receivedUnit != null && !receivedUnit.isEmpty()) {
-                        unit = receivedUnit;
-                    }
-                }
-            }
-            tvUnit.setText(unit);
+            ((TextView) convertView.findViewById(R.id.tvName)).setText(name(key));
+            String text = CarReading.text(getContext(), mData.get(key));
+            ((TextView) convertView.findViewById(R.id.tvValue)).setText(text.isEmpty() ? "-" : text);
+            TextView unit = convertView.findViewById(R.id.tvUnit);
+            unit.setText(CarReading.unit(mData.get(key + CarReading.UNIT), mSchema == null ? null : mSchema.get(key)));
+            unit.setVisibility(unit.length() == 0 ? View.GONE : View.VISIBLE);
             return convertView;
         }
 
@@ -156,17 +166,47 @@ public class ReadingsViewFragment extends CarFragment {
         View rootView = inflater.inflate(R.layout.fragment_readings, container, false);
         mHandler = new Handler(Looper.getMainLooper());
         adapter = new HashMapAdapter();
-        final ListView listView = rootView.findViewById(R.id.lvItems);
-        listView.setEmptyView(rootView.findViewById(R.id.lvEmpty));
-        mHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                listView.setAdapter(adapter);
-                listView.setOnItemClickListener(listClickListener);
+        mList = rootView.findViewById(R.id.lvItems);
+        mGrid = rootView.findViewById(R.id.gvItems);
+        // Nothing is drawn over the round corners.
+        mList.setClipToOutline(true);
+        View empty = rootView.findViewById(R.id.lvEmpty);
+        mHandler.post(() -> {
+            if (mList == null) {
+                return;
             }
+            for (AbsListView view : new AbsListView[]{mList, mGrid}) {
+                view.setAdapter(adapter);
+                view.setOnItemClickListener(listClickListener);
+            }
+            chooseColumns(empty);
         });
 
         return rootView;
+    }
+
+    /** One wide list, or two columns that show more at once. */
+    private void chooseColumns(View empty) {
+        boolean two = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean(PREF_TWO_COLUMNS, false);
+        AbsListView used = two ? mGrid : mList;
+        AbsListView other = two ? mList : mGrid;
+        other.setEmptyView(null);
+        other.setVisibility(View.GONE);
+        used.setEmptyView(empty);
+    }
+
+    @Override
+    public void onDestroyView() {
+        mList = null;
+        mGrid = null;
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDetach() {
+        PreferenceManager.getDefaultSharedPreferences(getContext())
+                .unregisterOnSharedPreferenceChangeListener(mPreferencesListener);
+        super.onDetach();
     }
 
     @Override
@@ -174,7 +214,7 @@ public class ReadingsViewFragment extends CarFragment {
         super.onAttach(context);
         Log.i(TAG, "onAttach");
 
-        this.translationsMap = generateTranslationsMap(context);
+        mNames = CarReading.names(context);
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
         sharedPreferences.registerOnSharedPreferenceChangeListener(mPreferencesListener);
         readPreferences(sharedPreferences);
@@ -200,22 +240,13 @@ public class ReadingsViewFragment extends CarFragment {
         }, 0, 250);//Update display 0,25 second
     }
 
-    private HashMap<String, String> generateTranslationsMap(Context context) {
-        HashMap<String, String> translationsMap = new HashMap<>();
-
-        String[] keys = context.getResources().getStringArray(R.array.TextDataElementsValues);
-        String[] translations = context.getResources().getStringArray(R.array.TextDataElementsEntries);
-
-        for(int i=0; i < keys.length; i++) {
-            translationsMap.put(keys[i], translations[i]);
-        }
-        return translationsMap;
-    }
-
     private final SharedPreferences.OnSharedPreferenceChangeListener mPreferencesListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
         @Override
         public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String s) {
             readPreferences(sharedPreferences);
+            if (PREF_TWO_COLUMNS.equals(s) && mList != null) {
+                chooseColumns(getView().findViewById(R.id.lvEmpty));
+            }
         }
     };
 
@@ -251,6 +282,10 @@ public class ReadingsViewFragment extends CarFragment {
             CarStatsService.CarStatsBinder carStatsBinder = (CarStatsService.CarStatsBinder) iBinder;
             mStatsClient = carStatsBinder.getStatsClient();
             mLastMeasurements.putAll(mStatsClient.getMergedMeasurements());
+            Map<String, FieldSchema> schema = mStatsClient.getSchema();
+            if (schema != null) {
+                mSchema.putAll(schema);
+            }
             mStatsClient.registerListener(mCarStatsListener);
         }
 

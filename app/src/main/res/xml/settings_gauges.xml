@@ -38,6 +38,33 @@
             app:pickerStyle="carData"
             app:unsetValue="exlap-engineSpeed" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_gauge_style">
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="gaugeStyle"
+            android:title="@string/ui_gauge_style"
+            android:entries="@array/gaugeStyleEntries"
+            android:entryValues="@array/gaugeStyleValues"
+            app:pickerStyle="images"
+            app:unsetValue="theme" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="gaugeColour"
+            android:title="@string/ui_gauge_colour"
+            android:entries="@array/gaugeColourEntries"
+            android:entryValues="@array/gaugeColourValues"
+            app:unsetValue="theme" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="gaugeSpeedMax"
+            android:title="@string/ui_speed_max"
+            android:entries="@array/gaugeSpeedMaxValues"
+            android:entryValues="@array/gaugeSpeedMaxValues"
+            app:unsetValue="300" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="gaugeRpmMax"
+            android:title="@string/ui_rpm_max"
+            android:entries="@array/gaugeRpmMaxEntries"
+            android:entryValues="@array/gaugeRpmMaxValues"
+            app:unsetValue="9" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/ui_group_values">
         <com.mqbcoding.stats.ChoicePreference
             android:key="selectedView1_1"

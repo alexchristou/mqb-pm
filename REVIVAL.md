@@ -49,6 +49,33 @@ fits a free-form gauge dashboard.
 - Known and left alone: the last RPM alert is saved as `engineSpeedESWarn` but read as
   `engineSpeedESWarm` in `EngineSpeedMonitor.kt`, so changing it has no effect.
 
+### Gauge styles and polished car pages (after 0.96.0)
+
+New settings on the phone. Every default keeps the look of 0.96.0.
+
+| Where | Setting | Key |
+| --- | --- | --- |
+| Gauges > Gauge style | Style: theme dial, arc, segments, needle, bar, digital | `gaugeStyle` |
+| | Colour, for the drawn styles only | `gaugeColour` |
+| | Speed and RPM go up to | `gaugeSpeedMax`, `gaugeRpmMax` |
+| Appearance > Car pages | Opens with | `firstPage` |
+| | Stats in two columns | `statsTwoColumns` |
+
+- The only layouts are 3 and 2 gauges. Both use the same stored choices, so everything except the centre
+  gauge is the same setting. To add a style, extend `GaugeFace` and the `gaugeStyle` arrays in
+  `settings_strings.xml`, and it is in the picker for both.
+- `GaugeFace` draws the five new styles, on the car and in the pictures on the phone. The theme dials
+  still come from SpeedView.
+- Stats is sorted by name, with the unit beside the value (`CarReading`). The stopwatch lists the
+  newest lap first, with its own time and the total.
+- Corrected on the gauges: the accelerator was multiplied by the tank size, the steering gauge was never
+  set up, the yaw rate only reached 1, and "Accurate clocks" did nothing. Small tank and accelerator
+  values are in percent. Cold temperatures are blue.
+- Power follows the kW/HP setting on the gauge, the small value and the 3D page. The 3D page used to
+  show hp always, and choosing power as a small value used to crash the Gauges page.
+- Known and left alone: pressures are always in bar on the gauges, whatever the setting says, and the
+  mph conversion has not been checked.
+
 ### The car in 3D (0.95.0)
 
 The car screen starts with a new page. The order is 3D car, Gauges, Stats, Stopwatch.

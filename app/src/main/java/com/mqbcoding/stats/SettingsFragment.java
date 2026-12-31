@@ -35,6 +35,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
     private static final String TAG = "SettingsFragment";
     private static final String ARG_SCREEN = "screen";
 
+    private Preference.SummaryProvider<?> mColourSummary;
+
     static SettingsFragment newInstance(SettingsScreen screen) {
         SettingsFragment fragment = new SettingsFragment();
         Bundle args = new Bundle();
@@ -156,6 +158,16 @@ public class SettingsFragment extends PreferenceFragmentCompat
         }
         boolean three = preferences().getBoolean("threeGauges", true);
         centre.setVisible(three);
+        Preference colour = findPreference(GaugeFace.PREF_COLOUR);
+        boolean drawn = !GaugeFace.style(preferences()).equals(GaugeFace.THEME);
+        if (colour.isEnabled() != drawn) {
+            Preference.SummaryProvider<?> chosen = colour.getSummaryProvider();
+            colour.setEnabled(drawn);
+            if (mColourSummary == null) {
+                mColourSummary = chosen;
+            }
+            colour.setSummaryProvider(drawn ? mColourSummary : p -> getString(R.string.ui_gauge_colour_needs_style));
+        }
         findPreference("selectedClockLeft1").setIcon(three ? R.drawable.ui_slot_clock_left : R.drawable.ui_slot_two_left);
         findPreference("selectedClockRight1").setIcon(three ? R.drawable.ui_slot_clock_right : R.drawable.ui_slot_two_right);
         int[] titles = three

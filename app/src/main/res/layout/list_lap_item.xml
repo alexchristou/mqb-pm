@@ -1,10 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@android:id/text1"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:baselineAligned="true"
     android:gravity="center_vertical"
-    android:minHeight="52dp"
-    android:textAppearance="@style/CarBody1"
-    android:textColor="@android:color/white"
-    android:textSize="24sp" />
+    android:minHeight="56dp"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/lapNumber"
+        style="@style/CarBody2"
+        android:layout_width="44dp"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textColor="#B3FFFFFF"
+        android:textSize="22sp" />
+
+    <TextView
+        android:id="@+id/lapTime"
+        style="@style/CarBody2"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@android:color/white"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/lapTotal"
+        style="@style/CarBody2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="#B3FFFFFF"
+        android:textSize="22sp" />
+</LinearLayout>

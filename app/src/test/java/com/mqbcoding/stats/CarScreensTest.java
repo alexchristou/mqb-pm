@@ -21,7 +21,6 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -93,9 +92,12 @@ public class CarScreensTest {
     @Test
     public void stopwatchButtonsFit() throws Exception {
         FrameLayout view = car("Skoda vRS", R.layout.fragment_stopwatch);
-        List<String> laps = new ArrayList<>(List.of("1: 00:00:12.481", "2: 00:00:24.977", "3: 00:00:37.302"));
-        ((ListView) view.findViewById(R.id.listSwLaps)).setAdapter(new android.widget.ArrayAdapter<>(
-                view.getContext(), R.layout.list_lap_item, laps));
+        ((ListView) view.findViewById(R.id.listSwLaps)).setAdapter(new SimpleAdapter(view.getContext(), List.of(
+                Map.of("n", "3", "l", "00:12.325", "t", "01:02:37.302"),
+                Map.of("n", "2", "l", "00:12.496", "t", "00:24.977"),
+                Map.of("n", "1", "l", "00:12.481", "t", "00:12.481")),
+                R.layout.list_lap_item, new String[]{"n", "l", "t"},
+                new int[]{R.id.lapNumber, R.id.lapTime, R.id.lapTotal}));
         for (int id : new int[]{R.id.textSwTimer2, R.id.textSeconds, R.id.textTimer}) {
             ((TextView) view.findViewById(id)).setTypeface(CarLook.typeface(view.getContext(), "skoda"));
         }

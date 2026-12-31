@@ -44,7 +44,8 @@ public class SettingsKeptTest {
     }
 
     private static final List<String> ADDED = Arrays.asList("threeGauges", "car3dPlate", "car3dCountry", "car3dIndicators",
-            "car3dLights", "car3dTyres", "car3dLean", "car3dForce", "car3dMotion", "car3dFlipSteering", "car3dFlipSideways", "car3dFlipForward", "car3dLeft", "car3dMiddle", "car3dRight");
+            "car3dLights", "car3dTyres", "car3dLean", "car3dForce", "car3dMotion", "car3dFlipSteering", "car3dFlipSideways", "car3dFlipForward", "car3dLeft", "car3dMiddle", "car3dRight",
+            "gaugeStyle", "gaugeColour", "gaugeSpeedMax", "gaugeRpmMax", "firstPage", "statsTwoColumns");
 
     /** Not used since 0.94.0, which has one dashboard. What is stored stays, for a return to an older version. */
     private static final List<String> RETIRED = Arrays.asList("d2_active", "d3_active", "d4_active", "d5_active",

@@ -1,11 +1,14 @@
 package com.mqbcoding.stats;
 
+import android.content.SharedPreferences;
 import android.view.View;
 
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.Lifecycle;
+
+import java.util.Arrays;
 
 /**
  * The four pages of the car screen, side by side and round again at the ends. They stay loaded, so
@@ -46,6 +49,11 @@ final class CarPages {
         }
         change.commitNow();
         open(page >= 0 && page < TAGS.length ? page : CAR);
+    }
+
+    /** The page that opens first, as chosen on the phone. */
+    static int first(SharedPreferences stored) {
+        return Math.max(CAR, Arrays.asList(TAGS).indexOf(stored.getString("firstPage", TAGS[CAR])));
     }
 
     int page() {

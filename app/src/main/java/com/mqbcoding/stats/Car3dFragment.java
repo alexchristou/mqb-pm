@@ -331,6 +331,8 @@ public class Car3dFragment extends CarFragment {
         options.put("g0", settings.getBoolean("car3dLeft", true));
         options.put("g1", settings.getBoolean("car3dMiddle", true));
         options.put("g2", settings.getBoolean("car3dRight", true));
+        // The same setting as the power gauge
+        options.put("kw", settings.getBoolean("selectPowerUnit", true));
         options.put("plate", shorten(settings.getString("car3dPlate", ""), 12));
         options.put("country", shorten(settings.getString("car3dCountry", "GR"), 3));
         JSONObject json = json(options);

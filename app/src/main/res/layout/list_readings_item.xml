@@ -23,7 +23,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
-        android:maxWidth="320dp"
+        android:ellipsize="end"
+        android:maxWidth="360dp"
         android:maxLines="1"
         android:textAlignment="viewEnd"
         android:textColor="@android:color/white"
@@ -32,10 +33,9 @@
     <TextView
         android:id="@+id/tvUnit"
         style="@style/CarBody2"
-        android:layout_width="124dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:ellipsize="end"
-        android:singleLine="true"
+        android:layout_marginStart="8dp"
+        android:maxLines="1"
         android:textColor="#B3FFFFFF" />
 </LinearLayout>

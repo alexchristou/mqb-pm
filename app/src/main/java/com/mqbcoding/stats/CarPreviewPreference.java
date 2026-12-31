@@ -3,6 +3,7 @@ package com.mqbcoding.stats;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.TypedArray;
+import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
@@ -62,11 +63,6 @@ public class CarPreviewPreference extends Preference {
         background.setImageDrawable(CarLook.background(context,
                 prefs.getString("selectedBackground", "background_incar_black")));
 
-        TypedArray a = new ContextThemeWrapper(context, CarLook.themeStyle(prefs.getString("selectedTheme", "VW GTI")))
-                .obtainStyledAttributes(new int[]{R.attr.themedEmptyDialBackground});
-        int dial = a.getResourceId(0, 0);
-        a.recycle();
-
         String[] values = context.getResources().getStringArray(R.array.ClockDataElementsValues);
         String[] entries = context.getResources().getStringArray(R.array.ClockDataElementsEntries);
         for (int i = 0; i < SIDES.length; i++) {
@@ -76,7 +72,8 @@ public class CarPreviewPreference extends Preference {
             String value = DashboardFragment.gaugeData(prefs, i);
             int index = Arrays.asList(values).indexOf(value);
             String label = index < 0 ? context.getString(R.string.ui_empty_value) : entries[index].trim();
-            ((ImageView) holder.findViewById(DIALS[i])).setImageResource(dial);
+            ((ImageView) holder.findViewById(DIALS[i])).setImageDrawable(
+                    dial(context, prefs, GaugeFace.style(prefs), true));
             TextView text = (TextView) holder.findViewById(LABELS[i]);
             text.setText(label);
             keepWordsWhole(text, label);
@@ -86,6 +83,18 @@ public class CarPreviewPreference extends Preference {
             frame.setOnClickListener(mListener == null ? null : v -> mListener.onGaugeClick(key));
             frame.setClickable(mListener != null);
         }
+    }
+
+    /** The empty dial of the theme, or the gauge that the app draws. */
+    static Drawable dial(Context context, SharedPreferences prefs, String style, boolean outline) {
+        if (!style.equals(GaugeFace.THEME)) {
+            return outline ? GaugeFace.outline(context, prefs, style) : GaugeFace.sample(context, prefs, style);
+        }
+        TypedArray a = new ContextThemeWrapper(context, CarLook.themeStyle(prefs.getString("selectedTheme", "VW GTI")))
+                .obtainStyledAttributes(new int[]{R.attr.themedEmptyDialBackground});
+        int dial = a.getResourceId(0, 0);
+        a.recycle();
+        return dial == 0 ? null : context.getDrawable(dial);
     }
 
     /** Makes the text smaller when its longest word is wider than the gauge, instead of splitting it. */

@@ -14,7 +14,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -48,13 +48,14 @@ public class StopwatchFragment extends CarFragment {
     private long mBefore;
     /** Where the needle is, in seconds. */
     private long mNeedle = -1;
-    private ArrayList<String> mLaps = new ArrayList<>();
+    /** The whole time at the end of each lap. */
+    private ArrayList<Long> mLaps = new ArrayList<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
     ListView listView ;
     private Speedometer mStopwatch;
 
 
-    ArrayAdapter<String> adapter ;
+    private LapAdapter adapter;
 
     public StopwatchFragment() {
         // Required empty public constructor
@@ -67,7 +68,10 @@ public class StopwatchFragment extends CarFragment {
         if (savedInstanceState != null) {
             mStarted = savedInstanceState.getLong(STATE_STARTED);
             mBefore = savedInstanceState.getLong(STATE_BEFORE);
-            mLaps = savedInstanceState.getStringArrayList(STATE_LAPS);
+            long[] laps = savedInstanceState.getLongArray(STATE_LAPS);
+            for (int i = 0; laps != null && i < laps.length; i++) {
+                mLaps.add(laps[i]);
+            }
         }
     }
 
@@ -76,7 +80,11 @@ public class StopwatchFragment extends CarFragment {
         super.onSaveInstanceState(state);
         state.putLong(STATE_STARTED, mStarted);
         state.putLong(STATE_BEFORE, mBefore);
-        state.putStringArrayList(STATE_LAPS, mLaps);
+        long[] laps = new long[mLaps.size()];
+        for (int i = 0; i < laps.length; i++) {
+            laps[i] = mLaps.get(i);
+        }
+        state.putLongArray(STATE_LAPS, laps);
     }
 
     @Override
@@ -148,7 +156,9 @@ public class StopwatchFragment extends CarFragment {
 
 
 
-        adapter = new ArrayAdapter<>(getContext(), R.layout.list_lap_item, mLaps);
+        adapter = new LapAdapter();
+        listView.setClipToOutline(true);
+        listView.setEmptyView(rootView.findViewById(R.id.textNoLaps));
         listView.setAdapter(adapter);
         btnStart.setOnClickListener(v -> {
             mStarted = SystemClock.elapsedRealtime();
@@ -167,10 +177,12 @@ public class StopwatchFragment extends CarFragment {
             mLaps.clear();
             adapter.notifyDataSetChanged();
             showTime();
+            showButtons();
         });
         btnLap.setOnClickListener(v -> {
-            mLaps.add((mLaps.size() + 1) + ": " + formatInterval(elapsed()));
+            mLaps.add(elapsed());
             adapter.notifyDataSetChanged();
+            listView.setSelection(0);
         });
         showButtons();
         showTime();
@@ -185,7 +197,7 @@ public class StopwatchFragment extends CarFragment {
         final long min = TimeUnit.MILLISECONDS.toMinutes(millis - TimeUnit.HOURS.toMillis(hr));
         final long sec = TimeUnit.MILLISECONDS.toSeconds(millis - TimeUnit.HOURS.toMillis(hr) - TimeUnit.MINUTES.toMillis(min));
         final long ms = TimeUnit.MILLISECONDS.toMillis(millis - TimeUnit.HOURS.toMillis(hr) - TimeUnit.MINUTES.toMillis(min) - TimeUnit.SECONDS.toMillis(sec));
-        return String.format("%02d:%02d:%02d.%03d", hr, min, sec, ms);
+        return String.format(Locale.US, "%02d:%02d:%02d.%03d", hr, min, sec, ms);
     }
 
     private long elapsed() {
@@ -198,6 +210,49 @@ public class StopwatchFragment extends CarFragment {
         btnPause.setVisibility(running ? View.VISIBLE : View.INVISIBLE);
         btnReset.setVisibility(running ? View.INVISIBLE : View.VISIBLE);
         btnLap.setVisibility(View.VISIBLE);
+        // Before the first start there is nothing to save or to reset.
+        boolean used = running || mBefore > 0;
+        for (View button : new View[]{btnLap, btnReset}) {
+            button.setEnabled(used);
+            button.setAlpha(used ? 1 : 0.4f);
+        }
+    }
+
+    /** The newest lap is first. Each one has its own time and the whole time. */
+    private final class LapAdapter extends BaseAdapter {
+        @Override
+        public int getCount() {
+            return mLaps.size();
+        }
+
+        @Override
+        public Long getItem(int position) {
+            return mLaps.get(mLaps.size() - 1 - position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return mLaps.size() - 1 - position;
+        }
+
+        @Override
+        public View getView(int position, View view, ViewGroup parent) {
+            if (view == null) {
+                view = LayoutInflater.from(getContext()).inflate(R.layout.list_lap_item, parent, false);
+            }
+            int lap = mLaps.size() - 1 - position;
+            long before = lap == 0 ? 0 : mLaps.get(lap - 1);
+            ((TextView) view.findViewById(R.id.lapNumber)).setText(String.valueOf(lap + 1));
+            ((TextView) view.findViewById(R.id.lapTime)).setText(shortInterval(mLaps.get(lap) - before));
+            ((TextView) view.findViewById(R.id.lapTotal)).setText(shortInterval(mLaps.get(lap)));
+            return view;
+        }
+    }
+
+    /** Without the hours while there are none. */
+    static String shortInterval(long millis) {
+        String text = formatInterval(millis);
+        return text.startsWith("00:") ? text.substring(3) : text;
     }
 
     private void showTime() {

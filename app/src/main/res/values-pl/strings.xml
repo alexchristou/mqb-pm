@@ -251,12 +251,12 @@
     <string name="font_ford">United Sans</string>
     <string name="bg_dots">Dots</string>
 
-    <string name="item_details_name">Nazwa:</string>
-    <string name="item_details_minimum">Minimalnie:</string>
-    <string name="item_details_maximum">Maksymalnie:</string>
-    <string name="item_details_resolution">Rozdzielczość:</string>
-    <string name="item_details_current">Aktualnie:</string>
-    <string name="item_details_desciption">Opis:</string>
+    <string name="item_details_name">Nazwa</string>
+    <string name="item_details_minimum">Minimalnie</string>
+    <string name="item_details_maximum">Maksymalnie</string>
+    <string name="item_details_resolution">Rozdzielczość</string>
+    <string name="item_details_current">Aktualnie</string>
+    <string name="item_details_desciption">Opis</string>
     <string name="item_details_go_back">Wróć</string>
     <string name="pref_omit_empty_readings_summary_off">Pokazuj puste wartości w Odczytach</string>
     <string name="pref_showmic_summary_off">Nie pokazuj ikony mikrofosu w pasku stanu</string>

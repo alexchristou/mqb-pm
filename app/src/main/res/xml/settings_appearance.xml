@@ -31,6 +31,19 @@
             app:pickerImages="@array/thumbs_backgrounds"
             app:unsetValue="background_incar_black" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_pages">
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="firstPage"
+            android:title="@string/ui_first_page"
+            android:entries="@array/firstPageEntries"
+            android:entryValues="@array/firstPageValues"
+            app:unsetValue="car" />
+        <SwitchPreferenceCompat
+            android:key="statsTwoColumns"
+            android:defaultValue="false"
+            android:summary="@string/ui_stats_columns_summary"
+            android:title="@string/ui_stats_columns" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/car3d_title">
         <EditTextPreference
             android:key="car3dPlate"

@@ -566,7 +566,8 @@ public class CarHostTest {
     public void motionAndDirectionsCanBeSet() throws Exception {
         start(null);
         String[][] switches = {{"mo", "car3dMotion", "true"}, {"flipSteering", "car3dFlipSteering", "false"},
-                {"flipLat", "car3dFlipSideways", "false"}, {"flipLon", "car3dFlipForward", "false"}};
+                {"flipLat", "car3dFlipSideways", "false"}, {"flipLon", "car3dFlipForward", "false"},
+                {"kw", "selectPowerUnit", "true"}};
         for (String[] item : switches) {
             boolean usual = Boolean.parseBoolean(item[2]);
             assertEquals(item[0], usual, Car3dFragment.options(mStored).getBoolean(item[0]));
@@ -883,5 +884,274 @@ public class CarHostTest {
     private String shown(int id) {
         android.widget.TextView view = mWindow.findViewById(id);
         return view.getVisibility() == View.VISIBLE ? view.getText().toString() : null;
+    }
+
+    private GaugeFace face(int id) {
+        return (GaugeFace) ((android.widget.ImageView) mWindow.findViewById(id)).getDrawable();
+    }
+
+    private static final int[] DIALS = {R.id.dial_Left, R.id.dial_Center, R.id.dial_Right};
+    private static final int[] FACES = {R.id.face_Left, R.id.face_Center, R.id.face_Right};
+
+    private void values(String... keys) {
+        SharedPreferences.Editor edit = mStored.edit();
+        for (int i = 0; i < keys.length; i++) {
+            edit.putString("selectedView" + (i + 1) + "_1", keys[i]);
+        }
+        edit.commit();
+    }
+
+    /** Every style in every layout, with the values the car sent. */
+    @Test
+    public void drawnStylesShowTheSameValuesInPlaceOfTheDials() throws Exception {
+        values(FOUR);
+        for (int height : new int[]{384, 480}) {
+            mHeight = height;
+            start(null);
+            open(CarPages.GAUGES);
+            mWindow.setBackground(CarLook.background(mContext, height == 384 ? "background_incar_gte" : "background_incar_skoda"));
+            for (String style : new String[]{"arc", "segments", "needle", "bar", "digital"}) {
+                mStored.edit().putString("gaugeStyle", style).putBoolean("threeGauges", true)
+                        .putBoolean("maxValuesActive", height == 480).putBoolean("maxMarksActive", height == 480).commit();
+                sample();
+                for (int i = 0; i < 3; i++) {
+                    assertTrue(mWindow.findViewById(FACES[i]).isShown());
+                    assertFalse(mWindow.findViewById(DIALS[i]).isShown());
+                    assertEquals(speed(DIALS[i]), face(FACES[i]).value(), 0.1f);
+                }
+                assertFalse(mWindow.findViewById(R.id.textMaxLeft).isShown());
+                Screens.save("style-" + style + "-3-" + height, mWindow);
+                mStored.edit().putBoolean("threeGauges", false).commit();
+                settle();
+                Screens.save("style-" + style + "-2-" + height, mWindow);
+            }
+            mStored.edit().putString("gaugeStyle", "theme").commit();
+            settle();
+            assertTrue(mWindow.findViewById(R.id.dial_Left).isShown());
+            assertFalse(mWindow.findViewById(R.id.face_Left).isShown());
+            if (height == 384) {
+                mFragments.dispatchDestroy();
+            }
+        }
+    }
+
+    @Test
+    public void coloursNumbersAndUnusualDataAreDrawn() throws Exception {
+        mStored.edit().putString("gaugeStyle", "arc").putString("gaugeColour", "blue").putBoolean("ticksActive", true)
+                .putString("selectedClockLeft1", "exlap-Nav_Heading").putString("selectedClockCenter1", "exlap-lateralAcceleration")
+                .putString("selectedClockRight1", "exlap-tyrePressures.pressureFrontLeft").commit();
+        start(null);
+        open(CarPages.GAUGES);
+        Screens.save("style-waiting", mWindow);
+        assertTrue("nothing sent, nothing shown", Float.isNaN(face(R.id.face_Left).value()));
+        measured().put("Nav_Heading", 225f);
+        measured().put("lateralAcceleration", -1.2f);
+        measured().put("tyrePressures.pressureFrontLeft", 23f);
+        refresh();
+        assertEquals(2.3f, face(R.id.face_Right).value(), 0.01f);
+        for (String style : new String[]{"arc", "segments", "needle", "bar"}) {
+            mStored.edit().putString("gaugeStyle", style).commit();
+            settle();
+            Screens.save("style-unusual-" + style, mWindow);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private java.util.Map<String, Object> measured() throws Exception {
+        java.lang.reflect.Field field = DashboardFragment.class.getDeclaredField("mLastMeasurements");
+        field.setAccessible(true);
+        return (java.util.Map<String, Object>) field.get(manager().findFragmentByTag("dashboard"));
+    }
+
+    /** The accelerator depended on the size of the tank, and steering had no gauge of its own. */
+    @Test
+    public void percentagesSteeringAndUnitsAreRight() throws Exception {
+        mStored.edit().putString("gaugeStyle", "arc").putString("selectedClockLeft1", "exlap-acceleratorPosition")
+                .putString("selectedClockCenter1", "exlap-wheelAngle").putString("selectedClockRight1", "exlap-tankLevelPrimary")
+                .putString("selectedView1_1", "tankLevelPrimary").commit();
+        start(null);
+        open(CarPages.GAUGES);
+        measured().put("acceleratorPosition", 0.34f);
+        measured().put("wheelAngle", 80f);
+        measured().put("tankLevelPrimary", 0.6f);
+        refresh();
+        assertEquals(34, speed(R.id.dial_Left), 0.2f);
+        assertEquals(-80, speed(R.id.dial_Center), 0.5f);
+        assertEquals("litres of a tank of 50", 30, speed(R.id.dial_Right), 0.2f);
+        assertEquals("60%", shown(R.id.value_Element1));
+        com.github.anastr.speedviewlib.Speedometer steering = mWindow.findViewById(R.id.dial_Center);
+        assertEquals(-180, steering.getMinSpeed(), 0);
+        assertEquals(180, steering.getMaxSpeed(), 0);
+    }
+
+    /** A pointer at the end of the scale would look like a value. */
+    @Test
+    public void afterTheSweepADrawnGaugeWithoutDataHasNoPointer() throws Exception {
+        mStored.edit().putString("gaugeStyle", "needle").putString("selectedClockLeft1", "exlap-lateralAcceleration")
+                .putString("selectedClockCenter1", "exlap-batteryVoltage").commit();
+        start(null);
+        open(CarPages.GAUGES);
+        pass(500);
+        face(R.id.face_Center).show(12.5f, 0);
+        pass(6000);
+        assertFalse(face(R.id.face_Left).hasPointer());
+        assertTrue(face(R.id.face_Center).hasPointer());
+        face(R.id.face_Center).endSweep(0);
+        assertEquals(12.5f, face(R.id.face_Center).value(), 0);
+        face(R.id.face_Left).show(0.4f, 0);
+        assertTrue(face(R.id.face_Left).hasPointer());
+    }
+
+    /** Choosing it used to end the page. */
+    @Test
+    public void theSmallPowerValueFollowsTheUnit() throws Exception {
+        mStored.edit().putString("selectedView1_1", "currentOutputPower").putBoolean("selectPowerUnit", false).commit();
+        start(null);
+        open(CarPages.GAUGES);
+        measured().put("currentOutputPower", 80f);
+        refresh();
+        assertEquals("108.8", shown(R.id.value_Element1));
+        assertEquals(mContext.getString(R.string.unit_hp), shown(R.id.icon_Element1));
+        mStored.edit().putBoolean("selectPowerUnit", true).commit();
+        refresh();
+        assertEquals("80.0", shown(R.id.value_Element1));
+        assertEquals(mContext.getString(R.string.unit_kw), shown(R.id.icon_Element1));
+    }
+
+    @Test
+    public void theScaleOfSpeedAndRpmCanBeChosen() {
+        mStored.edit().putString("selectedClockLeft1", "exlap-vehicleSpeed").commit();
+        start(null);
+        open(CarPages.GAUGES);
+        com.github.anastr.speedviewlib.Speedometer speed = mWindow.findViewById(R.id.dial_Left);
+        com.github.anastr.speedviewlib.Speedometer rpm = mWindow.findViewById(R.id.dial_Right);
+        assertEquals(300, speed.getMaxSpeed(), 0);
+        assertEquals(9, rpm.getMaxSpeed(), 0);
+        mStored.edit().putString("gaugeSpeedMax", "200").putString("gaugeRpmMax", "7").commit();
+        settle();
+        assertEquals(200, speed.getMaxSpeed(), 0);
+        assertEquals(7, rpm.getMaxSpeed(), 0);
+        mStored.edit().putString("gaugeSpeedMax", "nonsense").commit();
+        settle();
+        assertEquals(300, speed.getMaxSpeed(), 0);
+    }
+
+    @Test
+    public void statsInTwoColumnsShowMoreAndOpenDetails() throws Exception {
+        mStored.edit().putBoolean("statsTwoColumns", true).commit();
+        start(null);
+        open(CarPages.STATS);
+        fillStats();
+        android.widget.GridView grid = mWindow.findViewById(R.id.gvItems);
+        assertTrue(grid.isShown() && !mWindow.findViewById(R.id.lvItems).isShown());
+        assertTrue("" + grid.getChildCount(), grid.getChildCount() >= 6);
+        Screens.save("page-stats-columns", mWindow);
+        mStored.edit().putBoolean("statsTwoColumns", false).commit();
+        settle();
+        assertTrue(!grid.isShown() && mWindow.findViewById(R.id.lvItems).isShown());
+    }
+
+    /** In order of name, and a unit that the car sends is part of its value. */
+    @Test
+    public void statsAreInOrderAndHaveTheirUnits() throws Exception {
+        start(null);
+        open(CarPages.STATS);
+        java.lang.reflect.Field field = ReadingsViewFragment.class.getDeclaredField("adapter");
+        field.setAccessible(true);
+        ReadingsViewFragment.HashMapAdapter adapter = (ReadingsViewFragment.HashMapAdapter) field.get(page(CarPages.STATS));
+        java.util.Map<String, Object> sent = new java.util.HashMap<>();
+        sent.put("vehicleSpeed", 42f);
+        sent.put("vehicleSpeed.unit", "kmh");
+        sent.put("batteryVoltage", 14.2f);
+        sent.put("reverseGear.engaged", false);
+        adapter.putAll(sent);
+        assertEquals(3, adapter.getCount());
+        assertEquals("batteryVoltage", adapter.getKey(0));
+        android.widget.ListView list = mWindow.findViewById(R.id.lvItems);
+        for (int i = 0; i < 3; i++) {
+            View row = adapter.getView(i, null, list);
+            String value = ((android.widget.TextView) row.findViewById(R.id.tvValue)).getText().toString();
+            String unit = ((android.widget.TextView) row.findViewById(R.id.tvUnit)).getText().toString();
+            assertEquals(adapter.getKey(i).equals("batteryVoltage") ? "14.2" : adapter.getKey(i).equals("vehicleSpeed")
+                    ? "42kmh" : "No", value + unit);
+        }
+    }
+
+    @Test
+    public void lapsHaveTheirOwnTimeAndTheNewestIsFirst() throws Exception {
+        start(null);
+        open(CarPages.STOPWATCH);
+        assertFalse(mWindow.findViewById(R.id.imgbtnSwSaveLap).isEnabled());
+        assertFalse(mWindow.findViewById(R.id.imgbtnSwReset).isEnabled());
+        assertTrue(mWindow.findViewById(R.id.textNoLaps).isShown());
+        tap(where(R.id.imgbtnSwStart).centerX(), where(R.id.imgbtnSwStart).centerY());
+        for (int i = 0; i < 6; i++) {
+            pass(3000 + 700 * i);
+            tap(where(R.id.imgbtnSwSaveLap).centerX(), where(R.id.imgbtnSwSaveLap).centerY());
+        }
+        assertFalse(mWindow.findViewById(R.id.textNoLaps).isShown());
+        assertEquals(6, laps().getCount());
+        assertTrue((Long) laps().getItemAtPosition(0) > (Long) laps().getItemAtPosition(1));
+        assertEquals("6", ((android.widget.TextView) laps().getChildAt(0).findViewById(R.id.lapNumber)).getText().toString());
+        Screens.save("page-stopwatch-laps", mWindow);
+        assertEquals("01:05.250", StopwatchFragment.shortInterval(65_250));
+        assertEquals("01:00:00.000", StopwatchFragment.shortInterval(3_600_000));
+    }
+
+    @Test
+    public void theFirstPageCanBeChosen() {
+        assertEquals(CarPages.CAR, CarPages.first(mStored));
+        mStored.edit().putString("firstPage", "readings").commit();
+        assertEquals(CarPages.STATS, CarPages.first(mStored));
+        mStored.edit().putString("firstPage", "gone").commit();
+        assertEquals(CarPages.CAR, CarPages.first(mStored));
+    }
+
+    @Test
+    public void aTapShowsTheGraphOfADrawnGauge() throws Exception {
+        mStored.edit().putString("gaugeStyle", "arc").commit();
+        start(null);
+        open(CarPages.GAUGES);
+        for (int i = 0; i < 12; i++) {
+            measured().put("engineSpeed", 1500f + 400 * (i % 5));
+            measured().put("batteryVoltage", 14.2f);
+            measured().put("oilTemperature", 94f);
+            refresh();
+        }
+        android.graphics.RectF dial = drawn(R.id.face_Right);
+        tap(dial.centerX(), dial.centerY());
+        assertEquals(View.VISIBLE, mWindow.findViewById(R.id.constraintGraphRight).getVisibility());
+        Screens.save("gauges-graph", mWindow);
+    }
+
+    /** The frame around a graph used to be round, which cut the numbers in its corners. */
+    @Test
+    public void theScaleOfAGraphIsNotCutOff() throws Exception {
+        mStored.edit().putString("selectedClockLeft1", "exlap-vehicleSpeed").putString("selectedClockCenter1", "exlap-oilTemperature")
+                .putString("selectedClockRight1", "exlap-lateralAcceleration").commit();
+        for (String style : new String[]{"theme", "needle"}) {
+            mStored.edit().putString("gaugeStyle", style).commit();
+            start(null);
+            open(CarPages.GAUGES);
+            for (int i = 0; i < 12; i++) {
+                measured().put("vehicleSpeed", 100f + 10 * i);
+                measured().put("oilTemperature", 94f);
+                measured().put("lateralAcceleration", 0.1f * i - 0.5f);
+                refresh();
+            }
+            for (int id : style.equals("theme") ? DIALS : FACES) {
+                android.graphics.RectF dial = drawn(id);
+                tap(dial.centerX(), dial.centerY());
+            }
+            for (int id : new int[]{R.id.left_layout, R.id.center_layout, R.id.right_layout}) {
+                androidx.cardview.widget.CardView frame = mWindow.findViewById(id);
+                assertTrue(frame.isShown());
+                assertEquals(0, frame.getRadius(), 0);
+            }
+            Screens.save("graphs-" + style, mWindow);
+            if (style.equals("theme")) {
+                mFragments.dispatchDestroy();
+            }
+        }
     }
 }

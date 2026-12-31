@@ -224,7 +224,13 @@ public class ChoiceSheet extends BottomSheetDialogFragment {
                 // Round gauges are shown whole, backgrounds fill the tile.
                 image.setScaleType(mPreference.getKey().equals("selectedTheme")
                         ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
-                image.setImageResource(mImages[item.index]);
+                if (mPreference.getKey().equals(GaugeFace.PREF_STYLE)) {
+                    image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    image.setImageDrawable(CarPreviewPreference.dial(view.getContext(), mPreference.getSharedPreferences(),
+                            mPreference.getEntryValues()[item.index].toString(), false));
+                } else {
+                    image.setImageResource(mImages[item.index]);
+                }
                 ((MaterialCardView) view).setChecked(selected);
                 return;
             }

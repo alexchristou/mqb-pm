@@ -40,6 +40,9 @@ public class ExlapItemDetailsFragment extends CarFragment {
     private Runnable updateTimerRunnable;
     private String currentValue = "";
     private String selectedKey;
+    private Object currentUnit;
+    private View rootView;
+    private Map<String, String> mNames;
 
     public ExlapItemDetailsFragment() {
         // Required empty public constructor
@@ -50,7 +53,8 @@ public class ExlapItemDetailsFragment extends CarFragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         Log.i(TAG, "onCreateView");
-        View rootView = inflater.inflate(R.layout.fragment_exlap_item_details, container, false);
+        mNames = CarReading.names(getContext());
+        rootView = inflater.inflate(R.layout.fragment_exlap_item_details, container, false);
         Button btn = rootView.findViewById(R.id.items_fragment_back_btn);
         tvName = rootView.findViewById(R.id.fragment_item_details_tv_itemName_value);
         tvMin = rootView.findViewById(R.id.fragment_item_details_tv_minVal_value);
@@ -79,20 +83,36 @@ public class ExlapItemDetailsFragment extends CarFragment {
         return rootView;
     }
 
+    /** A line that has nothing to say is left out. */
+    private void fill(TextView value, TextView unit, int row, String text, String unitText) {
+        boolean some = text != null && !text.isEmpty();
+        rootView.findViewById(row).setVisibility(some ? View.VISIBLE : View.GONE);
+        value.setText(text);
+        unit.setText(unitText);
+        unit.setVisibility(unitText.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
     private void fillTextViews() {
-        tvCurrentValue.setText(currentValue);
-        if (mSchema.containsKey(selectedKey)) {
-            FieldSchema field = mSchema.get(selectedKey);
-            tvName.setText(selectedKey);
-            tvMin.setText(String.valueOf(field.getMin()));
-            tvMax.setText(String.valueOf(field.getMax()));
-            tvRes.setText(String.valueOf(field.getResolution()));
-            tvDescr.setText(String.valueOf(field.getDescription()));
-            tvMinUnit.setText(field.getUnit());
-            tvMaxUnit.setText(field.getUnit());
-            tvResUnit.setText(field.getUnit());
-            tvCurrentUnit.setText(field.getUnit());
+        String name = mNames.containsKey(selectedKey) ? mNames.get(selectedKey) : selectedKey;
+        if (!name.contentEquals(tvName.getText())) {
+            // Every change starts the moving text again.
+            tvName.setText(name);
         }
+        FieldSchema field = mSchema.get(selectedKey);
+        String unit = CarReading.unit(currentUnit, field);
+        fill(tvCurrentValue, tvCurrentUnit, R.id.details_row_current, currentValue.isEmpty() ? "-" : currentValue, unit);
+        // Without any limits both are 0.
+        boolean limits = field != null && field.getMin() != field.getMax();
+        fill(tvMin, tvMinUnit, R.id.details_row_min, limits ? text(field.getMin()) : "", unit);
+        fill(tvMax, tvMaxUnit, R.id.details_row_max, limits ? text(field.getMax()) : "", unit);
+        fill(tvRes, tvResUnit, R.id.details_row_res,
+                field != null && field.getResolution() != 0 ? text(field.getResolution()) : "", unit);
+        String description = field == null ? null : field.getDescription();
+        tvDescr.setText(description == null || description.equals(selectedKey) ? "" : description);
+    }
+
+    private String text(Object value) {
+        return CarReading.text(getContext(), value);
     }
 
     @Override
@@ -139,7 +159,10 @@ public class ExlapItemDetailsFragment extends CarFragment {
         @Override
         public void onNewMeasurements(String provider, Date timestamp, final Map<String, Object> values) {
             if (values.containsKey(selectedKey)) {
-                currentValue = String.valueOf(values.get(selectedKey));
+                currentValue = text(values.get(selectedKey));
+            }
+            if (values.containsKey(selectedKey + CarReading.UNIT)) {
+                currentUnit = values.get(selectedKey + CarReading.UNIT);
             }
         }
 
@@ -158,8 +181,9 @@ public class ExlapItemDetailsFragment extends CarFragment {
             mStatsClient.registerListener(mCarStatsListener);
             Map<String, Object> currentValues = mStatsClient.getMergedMeasurements();
             if (currentValues.containsKey(selectedKey)) {
-                currentValue = String.valueOf(currentValues.get(selectedKey));
+                currentValue = text(currentValues.get(selectedKey));
             }
+            currentUnit = currentValues.get(selectedKey + CarReading.UNIT);
         }
 
         @Override

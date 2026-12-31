@@ -15,8 +15,23 @@
         android:background="@drawable/car_panel"
         android:divider="#33FFFFFF"
         android:dividerHeight="1dp"
+        android:listSelector="@android:color/transparent"
         android:paddingStart="24dp"
-        android:paddingEnd="24dp" />
+        android:paddingEnd="24dp"
+        android:scrollbarStyle="outsideOverlay"
+        android:scrollbarThumbVertical="@drawable/car_scroll_thumb" />
+
+    <GridView
+        android:id="@+id/gvItems"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:horizontalSpacing="8dp"
+        android:listSelector="@android:color/transparent"
+        android:numColumns="2"
+        android:scrollbarStyle="outsideOverlay"
+        android:scrollbarThumbVertical="@drawable/car_scroll_thumb"
+        android:verticalSpacing="8dp"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/lvEmpty"
