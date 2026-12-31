@@ -1,51 +1,69 @@
-# MQB Performance Monitor for VAG Cars
+# Performance Monitor for VAG Cars, revived
 
-[![ci][1]][2]
+Live gauges from your Volkswagen, Skoda, Seat, Cupra or Audi on the Android Auto screen.
 
-This was a performance monitor, based on Martoreto's aa-stats.
-It was made specifically for use with the Volkswagen/Skoda/Seat/Audi MIB2 infotainment units, but it might also work on others, as long as they have Android Auto support.
+**This is an effort to bring [jilleb/mqb-pm](https://github.com/jilleb/mqb-pm) back to life:** the app
+builds and runs again on current Android and Android Auto, and it has new screens in the car and on the phone.
 
-NOTE: I am no longer maintaining the app, and will not provide any support anymore. I've spend a lot of time on it, and had a lot of fun, but after failing to be listed on Google Play, I got demotivated because this meant it was harder for users to use the app. That meant I had to spend a lot of time to support them, because it's not everyone's hobby to jump through tons of hoops to get an app working like it's supposed to work. And then came the sudden influx of AAAD users that overwhelmed the issues-section and my personal email with (mostly) Italian messages. Sometimes the messages were a bit dumb (Like: "How to install on iPhone?" or "Why don't I get data on my BMW?") and sometimes they were very rude and making demands for something they got free in the first place... This took away a lot of the fun and made me decide to spend time on things that are more fun and/or more important. Thanks for all the fun and enthousiasm from everyone! Let's meet again in my future projects.
+![The car in 3D with live data, by night and by day](docs/car.png)
 
-**This branch is a modernised 0.96.0 build. For building, installing, testing and rollback, see [REVIVAL.md](REVIVAL.md).**
+## Kudos to the original
 
-# Main features:
+This app exists because of **[jilleb](https://github.com/jilleb)**, who created Performance Monitor, designed
+its many themes, and supported its users for years. Thank you for all that work, and for sharing it.
+Thanks also to everyone who contributed to it, to [martoreto](https://github.com/martoreto), whose aa-stats and
+VAG data service it is built on, and to [cupral](https://github.com/cupral) for keeping the Android Auto SDK available.
+
+jilleb no longer maintains the app or gives support for it. **Please do not contact them about this version.**
+Use the issues of this repository instead.
+
+# What is new
+- **Works with current versions:** updated build, libraries and permissions for current Android and Android Auto.
+- **Your car in 3D:** steering, lights, indicators, G-force and body movement follow the live data.
+- **One simple car screen:** swipe between the 3D car, gauges, all values, and a stopwatch with laps.
+- **Light and dark:** every page follows Android Auto, or stays light or dark if you prefer.
+- **More dials and backgrounds:** the original themes, five simple dials, eight inspired by sports cars, and ten new backgrounds.
+- **New phone settings:** one tab for what is shown, one for how it looks, with a preview on top.
+
+![Gauges by night and by day](docs/gauges.png)
+
+![Settings on the phone](docs/settings.png)
+
+All pictures show made-up values.
+
+# Status
+- Version 0.96.0 was tried in one car with Android Auto 18.3 in December 2026, and it worked.
+- The newer screens, up to 0.99.0, pass the automated tests but have not been confirmed in a car yet.
+- The app draws its screens through an unofficial Android Auto interface. Google can remove it at any time.
+- Look at the road, not at the gauges. Set the app up while you are parked.
+
+# Main features
 - Display data from the in-car exlap channel on your infotainment screen
 - Display OBD2 data from Torque
 - Many OEM-styled themes and backgrounds
 
-# Screenshots:
-Some screenshots of the app:
+It was made for the Volkswagen, Skoda, Seat and Audi MIB2 units. It might also work on others, as long as they have
+Android Auto and the exlap channel.
 
-![VW theme](https://user-images.githubusercontent.com/8352494/48626461-322c1380-e9b2-11e8-990a-b380c43f93e1.png)
+# Installation
+There is no ready-made download of this version yet. The releases of the original project are the old app.
 
-Seat theme:
-![Seat theme](https://camo.githubusercontent.com/c3043a363e40cac344c4f2cb4a943671205806d2/68747470733a2f2f692e696d6775722e636f6d2f56436a58474d582e706e67)
-
-Skoda ONEapp theme with high min/max turned on.
-![Skoda ONE theme](https://i.imgur.com/OfO3jpb.png)
-
-Stopwatch/laptimer mode in VW GTI theme:
-![VW stopwatch](https://i.imgur.com/0jm310L.png)
-
-
-# Installation instructions:
-
-Download the latest release here: https://github.com/jilleb/mqb-pm/releases
-
-- Make sure Android Auto is in developer mode: Open Android Auto (while not connected to the car), go to About. Tap the "About Android Auto" header 10 times untill you see a toast message saying you're a developer. From the right top corner select developer options, scroll down and make sure you check "Unknown sources". This will allow programs from non-Playstore apps to be run on Android Auto. See a picture guide how to enable Developer mode here: https://www.howtogeek.com/271132/how-to-enable-developer-settings-on-android-auto/
-- Install aauto-vex-vag.apk (open source service by Martoreto: https://github.com/martoreto/aauto-vex-vag/) , the service that supplies exlap-communication between Android and the head-unit. Note: this app will not show up in your launcher.
-- Install the Performance Monitor apk
-- Open the Performance Monitor settings, grant all the rights it's requesting. If you don't do this, the app will NOT work.
-- Hook your phone to your car's USB, start Android Auto on your unit.
-- You can find the Performance Monitor in the menu on the lower right in Android Auto, the one with the dashboard clock on it.
-- If you want to use Torque data elements, make sure you have installed Torque: https://play.google.com/store/apps/details?id=org.prowl.torque. Also make sure you've enabled full plugin access in Torque settings, otherwise Performance Momitor will not be able to see any data.
-
+1. Get the Android Auto SDK, which is not included here: see [app/libs/README.md](app/libs/README.md).
+2. Build and install the app as described in [REVIVAL.md](REVIVAL.md). A plain `adb install` is not enough for a real car.
+3. Install [aauto-vex-vag](https://github.com/martoreto/aauto-vex-vag/), the service by martoreto that gets the data
+   from the head unit. It does not show up in your launcher.
+4. In Android Auto, turn on developer mode and "Unknown sources".
+5. Open Performance Monitor on the phone and allow what it asks for, or it will not show any data.
+6. Connect the phone to the car and open Performance Monitor from the Android Auto launcher.
+7. For Torque data, install [Torque](https://play.google.com/store/apps/details?id=org.prowl.torque) and enable full
+   plugin access in its settings.
 
 # Known issues
-- Google is actively blocking custom apps for Android Auto. So the app is not working with Android Auto v3.0 (unless you apply the workaround). Its also not working on Google Play Services v12.5.21. There are workarounds, but I will not describe or support them. 
+Most of these were collected by the original project.
 
-- Black screen of death: On some cars it doesn't work for unknown reasons. This will not kill your car or headunit. Send me a logcat. 
+- Google blocks custom apps for Android Auto unless they are recorded as installed from Google Play. See [REVIVAL.md](REVIVAL.md#install).
+
+- Black screen of death: On some cars it doesn't work for unknown reasons. This will not kill your car or headunit.
 On Huawei and Honor devices this is a common problem, caused by a bug in their ROMs. A workaround to get OEM apps working again is to clear the Android Auto apk cache when this happens. (thanks to nerone-github for the information.)
 
 - No data
@@ -67,7 +85,10 @@ Some phones kill the datafeed as soon as the screen is locked. This doesn't happ
 - Check if you have applied all rights. Did you open the settings app after installing? Did you install both APK's?
 - Unplug/replug your phone and try again
 
-# Currently not working firmware versions:
+# Firmware versions
+These lists come from the original project and have not been checked again.
+
+## Reported as not working
 **MIB2 High:**
 - VW 0245
 - VW 0343
@@ -88,7 +109,7 @@ Some phones kill the datafeed as soon as the screen is locked. This doesn't happ
 **RCD330:**
 - VW 5406
 
-# Currently confirmed working firmware versions:
+## Reported as working
 **MIB2 Std**
 - Seat 0462
 - Skoda 0468
@@ -114,5 +135,6 @@ Some phones kill the datafeed as soon as the screen is locked. This doesn't happ
 **MIB3**
 MIB3 has no exlap channel, so it won't show any data.
 
-[1]: https://github.com/jilleb/mqb-pm/workflows/ci/badge.svg
-[2]: https://github.com/jilleb/mqb-pm/actions
+# Licence
+[GPL version 3](LICENSE.md), as the original. This is a hobby project. It is not affiliated with Google or any car maker,
+and all brand names belong to their owners.

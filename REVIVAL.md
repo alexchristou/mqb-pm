@@ -30,7 +30,7 @@ fits a free-form gauge dashboard.
 ## What changed
 
 - Build: Gradle 9.8.1, Android Gradle plugin 9.5.3, AndroidX, target 35, minimum Android 6.
-- `aauto-sdk` is kept in the tree, because its old source is gone. See `app/libs/README.md` before sharing this repository.
+- `aauto-sdk` has to be downloaded once before building, see `app/libs/README.md`. The old git submodule is gone.
 - Icons are looked up in the package that owns the resources. A missing icon stays empty.
 - Exported flags, visibility of other apps, foreground service type, notification permission.
 - Logs moved from `/CarLogs` to `Android/data/com.mqbcoding.stats/files/CarLogs`. Uninstalling the
