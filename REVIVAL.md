@@ -296,8 +296,8 @@ differed between runs (1 or 0.75 of the screenshot's coordinates), so try one ta
 
 ## Rollback
 
-Uninstall `com.mqbcoding.stats`. The AAAD copy is a separate app and stays. For the original source:
-`git switch master`.
+Uninstall `com.mqbcoding.stats`. The AAAD copy is a separate app and stays. For the original source,
+as jilleb left it: `git switch --detach c47ca0e`.
 
 ## Tested in the car
 
