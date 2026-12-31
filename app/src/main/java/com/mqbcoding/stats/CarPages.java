@@ -8,14 +8,15 @@ import androidx.fragment.app.FragmentTransaction;
 import androidx.lifecycle.Lifecycle;
 
 /**
- * The three pages of the car screen, side by side and round again at the ends. They stay loaded, so
+ * The four pages of the car screen, side by side and round again at the ends. They stay loaded, so
  * the stopwatch, the highest values and the graphs go on while another page is open.
  */
 final class CarPages {
-    private static final String[] TAGS = {"dashboard", "readings", "stopwatch"};
-    static final int GAUGES = 0;
-    static final int STATS = 1;
-    static final int STOPWATCH = 2;
+    private static final String[] TAGS = {"car", "dashboard", "readings", "stopwatch"};
+    static final int CAR = 0;
+    static final int GAUGES = 1;
+    static final int STATS = 2;
+    static final int STOPWATCH = 3;
 
     private final FragmentManager mFragments;
     private final PageDots mDots;
@@ -27,13 +28,15 @@ final class CarPages {
         SwipeLayout swipe = screen.findViewById(R.id.car_screen);
         swipe.setPage(screen.findViewById(R.id.fragment_container));
         swipe.setListener(step -> open((mPage + step + TAGS.length) % TAGS.length));
+        swipe.setKeeper((x, y) -> mPage == CAR
+                && ((Car3dFragment) mFragments.findFragmentByTag(TAGS[CAR])).turnsCar(x, y));
         mDots.setListener(to -> {
             if (to != mPage || hasDetails()) {
                 swipe.slide(to < mPage ? -1 : 1, () -> open(to));
             }
         });
 
-        Fragment[] pages = {new DashboardFragment(), new ReadingsViewFragment(), new StopwatchFragment()};
+        Fragment[] pages = {new Car3dFragment(), new DashboardFragment(), new ReadingsViewFragment(), new StopwatchFragment()};
         FragmentTransaction change = mFragments.beginTransaction();
         for (int i = 0; i < TAGS.length; i++) {
             // After a restart the fragment manager brings its own back.
@@ -42,7 +45,7 @@ final class CarPages {
             }
         }
         change.commitNow();
-        open(page >= 0 && page < TAGS.length ? page : GAUGES);
+        open(page >= 0 && page < TAGS.length ? page : CAR);
     }
 
     int page() {
@@ -70,13 +73,15 @@ final class CarPages {
             } else {
                 change.hide(fragment);
             }
-            if (i == STATS) {
-                // The list is built again four times a second, which nobody sees while it is hidden.
+            if (i == STATS || i == CAR) {
+                // One builds its list again four times a second and the other draws in 3D, which nobody
+                // sees while they are hidden.
                 change.setMaxLifecycle(fragment, i == page ? Lifecycle.State.RESUMED : Lifecycle.State.STARTED);
             }
         }
         change.commitNow();
         mDots.select(page);
+        mDots.setLow(page == CAR);
     }
 
     /** Creates the views again, for another theme. */

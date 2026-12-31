@@ -20,11 +20,12 @@ public class PageDots extends LinearLayout {
     static final int HEIGHT_DP = 74;
     private static final int WIDTH_DP = 44;
     private static final int[] NAMES = {
-            R.string.ui_tab_gauges, R.string.car_stats, R.string.activity_stopwatch_title};
+            R.string.car3d_title, R.string.ui_tab_gauges, R.string.car_stats, R.string.activity_stopwatch_title};
 
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float mDensity = getResources().getDisplayMetrics().density;
     private Listener mListener;
+    private boolean mLow;
 
     public PageDots(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -52,15 +53,28 @@ public class PageDots extends LinearLayout {
         }
     }
 
+    /** The 3D page has readings where the dots are on other pages, and only a narrow strip below them. */
+    void setLow(boolean low) {
+        mLow = low;
+        invalidate();
+        for (int i = 0; i < getChildCount(); i++) {
+            getChildAt(i).invalidate();
+        }
+    }
+
+    private float middle() {
+        return mLow ? getHeight() - 11 * mDensity : getHeight() / 2f;
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
-        float half = 16 * mDensity;
-        float middle = getHeight() / 2f;
+        float half = (mLow ? 10 : 16) * mDensity;
+        float middle = middle();
         mPaint.setColor(0xCC16161A);
         canvas.drawRoundRect(4 * mDensity, middle - half, getWidth() - 4 * mDensity, middle + half, half, half, mPaint);
     }
 
-    private static final class Dot extends View {
+    private final class Dot extends View {
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float mDensity = getResources().getDisplayMetrics().density;
 
@@ -81,21 +95,21 @@ public class PageDots extends LinearLayout {
         @Override
         protected void onDraw(Canvas canvas) {
             float x = getWidth() / 2f;
-            float y = getHeight() / 2f;
+            float y = middle();
             if (isPressed()) {
                 mPaint.setStyle(Paint.Style.FILL);
                 mPaint.setColor(0xFF6A6E78);
-                canvas.drawCircle(x, y, 16 * mDensity, mPaint);
+                canvas.drawCircle(x, y, (mLow ? 10 : 16) * mDensity, mPaint);
             }
             if (isFocused()) {
                 mPaint.setStyle(Paint.Style.STROKE);
-                mPaint.setStrokeWidth(3 * mDensity);
+                mPaint.setStrokeWidth((mLow ? 2 : 3) * mDensity);
                 mPaint.setColor(0xFFFFFFFF);
-                canvas.drawCircle(x, y, 14 * mDensity, mPaint);
+                canvas.drawCircle(x, y, (mLow ? 9 : 14) * mDensity, mPaint);
             }
             mPaint.setStyle(Paint.Style.FILL);
             mPaint.setColor(isSelected() ? 0xFFFFFFFF : 0xFFA6A6AE);
-            canvas.drawCircle(x, y, (isSelected() ? 7 : 4.5f) * mDensity, mPaint);
+            canvas.drawCircle(x, y, (isSelected() ? (mLow ? 6 : 7) : 4.5f) * mDensity, mPaint);
         }
     }
 }

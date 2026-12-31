@@ -762,6 +762,25 @@ public class DashboardFragment extends CarFragment {
         mClockRight.setTextColor(Color.WHITE);
     }
 
+    /** Behind another page the gauges have no size yet, and the needles need it. */
+    private void fitNeedlesWhenShown() {
+        View clock = mClockLeft;
+        clock.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (bottom > top) {
+                    view.removeOnLayoutChangeListener(this);
+                    view.post(() -> {
+                        if (mClockLeft == clock && getContext() != null) {
+                            setupIndicators();
+                        }
+                    });
+                }
+            }
+        });
+    }
+
     private void setupIndicators() {
         int clockSize = mClockLeft.getHeight();
         if (clockSize == 0) {
@@ -857,6 +876,9 @@ public class DashboardFragment extends CarFragment {
             public void onGlobalLayout() {
                 mClockLeft.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                 setupIndicators();
+                if (mClockLeft.getHeight() == 0) {
+                    fitNeedlesWhenShown();
+                }
 
                 setupGraph(mClockLeft, mGraphLeft, mSpeedSeriesLeft, mConstraintGraphLeft);
                 setupGraph(mClockCenter, mGraphCenter, mSpeedSeriesCenter, mConstraintGraphCenter);
@@ -2533,7 +2555,7 @@ public class DashboardFragment extends CarFragment {
                 case "oilTemperature":
                 case "gearboxOilTemperature":
                     Float mTemperature = (Float) mLastMeasurements.get(queryElement);
-                    if (mTemperature != null && mTemperature > 0) {
+                    if (mTemperature != null && !mTemperature.isNaN()) {
                         value.setText(String.format(Locale.US, FORMAT_DEGREES, mTemperature));
                         if (mTemperature < 70) {
                             value.setTextColor(Color.RED);

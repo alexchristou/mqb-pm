@@ -3,7 +3,7 @@ plugins {
 }
 
 def versionMajor = 0
-def versionMinor = 94
+def versionMinor = 96
 def versionPatch = 0
 
 // Release signing lives outside git. Point -PsigningProperties at another file to override.

@@ -47,7 +47,7 @@ import java.util.List;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 35, application = android.app.Application.class, qualifiers = "w800dp-h480dp-land-mdpi")
 public class CarHostTest {
-    private static final String[] TAGS = {"dashboard", "readings", "stopwatch"};
+    private static final String[] TAGS = {"car", "dashboard", "readings", "stopwatch"};
 
     private Context mContext;
     private FrameLayout mWindow;
@@ -106,7 +106,9 @@ public class CarHostTest {
 
     @After
     public void stop() {
-        mFragments.dispatchDestroy();
+        if (mFragments != null) {
+            mFragments.dispatchDestroy();
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -126,7 +128,7 @@ public class CarHostTest {
             mFragments.restoreAllState(state, (List<Fragment>) null);
         }
         mFragments.dispatchCreate();
-        mPages = new CarPages(manager(), mWindow, state == null ? CarPages.GAUGES : mSavedPage);
+        mPages = new CarPages(manager(), mWindow, state == null ? CarPages.CAR : mSavedPage);
         mFragments.dispatchActivityCreated();
         mFragments.noteStateNotSaved();
         mFragments.execPendingActions();
@@ -181,7 +183,7 @@ public class CarHostTest {
         assertEquals(CarPages.STATS, mPages.page());
         assertTrue(page(CarPages.STATS).isVisible() && page(CarPages.STATS).isResumed());
         assertFalse(page(CarPages.GAUGES).isVisible());
-        assertEquals("nothing twice", 3, manager().getFragments().size());
+        assertEquals("nothing twice", 4, manager().getFragments().size());
         open(CarPages.GAUGES);
     }
 
@@ -234,15 +236,17 @@ public class CarHostTest {
     }
 
     @Test
-    public void swipesGoRoundTheThreePagesInOrder() {
+    public void swipesGoRoundTheFourPagesInOrder() {
         start(null);
+        isOpen(CarPages.CAR);
+        swipeLeft();
         isOpen(CarPages.GAUGES);
         swipeLeft();
         isOpen(CarPages.STATS);
         swipeLeft();
         isOpen(CarPages.STOPWATCH);
         swipeLeft();
-        isOpen(CarPages.GAUGES);
+        isOpen(CarPages.CAR);
         swipeRight();
         isOpen(CarPages.STOPWATCH);
         swipeRight();
@@ -252,6 +256,7 @@ public class CarHostTest {
     @Test
     public void onlyAClearSidewaysDragChangesThePage() {
         start(null);
+        open(CarPages.GAUGES);
         drag(400, 100, 430, 330, 200);
         isOpen(CarPages.GAUGES);
         drag(400, 200, 340, 200, 900);
@@ -261,6 +266,7 @@ public class CarHostTest {
     @Test
     public void aTapStillReachesTheGaugeAndASwipeDoesNot() {
         start(null);
+        open(CarPages.GAUGES);
         int[] taps = {0};
         mWindow.findViewById(R.id.constraintClockCenter).setOnClickListener(v -> taps[0]++);
         touch(MotionEvent.ACTION_DOWN, 0, 400, 200);
@@ -286,21 +292,21 @@ public class CarHostTest {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
         start(null);
         java.util.ArrayList<View> found = mWindow.getFocusables(View.FOCUS_FORWARD);
-        assertTrue(found.contains(mWindow.findViewById(R.id.constraintClockLeft)));
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             Rect at = where(dot(i));
             assertTrue(at + "", at.height() >= 74 && at.width() >= 44 && at.bottom <= mHeight);
             assertTrue(found.contains(dot(i)));
             assertTrue(dot(i).getContentDescription().length() > 0);
         }
-        for (int i : new int[]{2, 1, 0, 1}) {
+        for (int i : new int[]{3, 2, 1, 0, 1}) {
             Rect at = where(dot(i));
             tap(at.centerX(), at.centerY());
             isOpen(i);
         }
-        assertTrue(dot(2).requestFocus());
-        dot(2).dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_CENTER));
-        dot(2).dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DPAD_CENTER));
+        assertTrue(mWindow.getFocusables(View.FOCUS_FORWARD).contains(mWindow.findViewById(R.id.constraintClockLeft)));
+        assertTrue(dot(3).requestFocus());
+        dot(3).dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_CENTER));
+        dot(3).dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_DPAD_CENTER));
         settle();
         isOpen(CarPages.STOPWATCH);
     }
@@ -379,7 +385,7 @@ public class CarHostTest {
         assertEquals(null, mWindow.findViewById(R.id.items_fragment_back_btn));
         swipeRight();
         openDetails();
-        Rect gauges = where(dot(0));
+        Rect gauges = where(dot(CarPages.GAUGES));
         tap(gauges.centerX(), gauges.centerY());
         isOpen(CarPages.GAUGES);
     }
@@ -393,7 +399,7 @@ public class CarHostTest {
         long before = shownTime();
         assertTrue("" + before, before > 0);
         swipeLeft();
-        isOpen(CarPages.GAUGES);
+        isOpen(CarPages.CAR);
         pass(65000);
         swipeRight();
         isOpen(CarPages.STOPWATCH);
@@ -436,7 +442,137 @@ public class CarHostTest {
         isOpen(CarPages.STOPWATCH);
         assertTrue(shownTime() > 2000);
         swipeLeft();
+        isOpen(CarPages.CAR);
+    }
+
+    private Car3dFragment car() {
+        return (Car3dFragment) page(CarPages.CAR);
+    }
+
+    private android.webkit.WebView web() {
+        android.view.ViewGroup frame = (android.view.ViewGroup) car().requireView();
+        return frame.getChildAt(0) instanceof android.webkit.WebView ? (android.webkit.WebView) frame.getChildAt(0) : null;
+    }
+
+    private org.robolectric.shadows.ShadowWebView shadow() {
+        return Shadows.shadowOf(web());
+    }
+
+    /** Calls what the page calls. */
+    private void page(String method, String... text) throws Exception {
+        Object bridge = shadow().getJavascriptInterface("Android");
+        java.lang.reflect.Method call = text.length == 0 ? bridge.getClass().getMethod(method)
+                : bridge.getClass().getMethod(method, String.class);
+        call.setAccessible(true);
+        call.invoke(bridge, (Object[]) text);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private boolean message() {
+        return mWindow.findViewById(R.id.car3d_message).getVisibility() == View.VISIBLE;
+    }
+
+    @Test
+    public void aDragOnTheCarTurnsItAndElsewhereChangesThePage() throws Exception {
+        start(null);
+        assertFalse("not before it is there", car().turnsCar(400, 180));
+        page("ready");
+        drag(480, 180, 330, 185, 200);
+        isOpen(CarPages.CAR);
+        drag(700, 60, 350, 65, 200);
         isOpen(CarPages.GAUGES);
+        drag(480, 180, 130, 185, 200);
+        isOpen(CarPages.STATS);
+    }
+
+    @Test
+    public void theCarAreaIsWhereThePageHasIt() {
+        for (int[] size : new int[][]{{800, 480}, {800, 384}, {1280, 720}}) {
+            float scale = size[1] / 480f;
+            float middle = size[0] / 2f + 25 * scale;
+            assertTrue(Car3dFragment.inCarArea(middle, 227 * scale, size[0], size[1]));
+            assertTrue(Car3dFragment.inCarArea(middle - 195 * scale, 227 * scale, size[0], size[1]));
+            assertFalse(Car3dFragment.inCarArea(middle - 205 * scale, 227 * scale, size[0], size[1]));
+            assertFalse("corner", Car3dFragment.inCarArea(middle - 190 * scale, 100 * scale, size[0], size[1]));
+            assertFalse("readings", Car3dFragment.inCarArea(middle, 400 * scale, size[0], size[1]));
+        }
+    }
+
+    @Test
+    public void thePageIsLocalAndStopsWhenItIsNotOpen() throws Exception {
+        start(null);
+        android.webkit.WebSettings settings = web().getSettings();
+        assertEquals("file:///android_asset/live-car.html", shadow().getLastLoadedUrl());
+        assertTrue(settings.getBlockNetworkLoads());
+        assertFalse(settings.getAllowFileAccess());
+        assertFalse(settings.getAllowContentAccess());
+        page("ready");
+        assertTrue(shadow().wasOnResumeCalled());
+        android.webkit.WebView web = web();
+        open(CarPages.GAUGES);
+        assertFalse(car().isResumed());
+        assertTrue(shadow().wasOnPauseCalled());
+        open(CarPages.CAR);
+        assertTrue(car().isResumed());
+        assertEquals("the same one", web, web());
+        org.robolectric.shadows.ShadowWebView before = shadow();
+        mPages.redraw();
+        settle();
+        assertTrue(before.wasDestroyCalled());
+    }
+
+    @Test
+    public void aFailureShowsAMessageAndTheOtherPagesGoOn() throws Exception {
+        start(null);
+        page("failed", "no WebGL");
+        assertTrue(message());
+        assertEquals(null, web());
+        swipeLeft();
+        isOpen(CarPages.GAUGES);
+        swipeRight();
+        isOpen(CarPages.CAR);
+        assertFalse("tries again", message());
+        page("ready");
+        pass(25_000);
+        assertFalse(message());
+        shadow().getWebViewClient().onRenderProcessGone(web(), null);
+        assertTrue(message());
+    }
+
+    @Test
+    public void aPageThatNeverStartsShowsTheMessage() {
+        start(null);
+        assertFalse(message());
+        pass(21_000);
+        assertTrue(message());
+    }
+
+    @Test
+    public void theViewIsKeptAndSentBack() throws Exception {
+        start(null);
+        page("ready");
+        page("viewChanged", "{\"park\":[30,5]}");
+        assertEquals(30, Car3dFragment.options(mStored).getJSONObject("view").getJSONArray("park").getInt(0));
+        mStored.edit().putString("car3dView", "nonsense").commit();
+        assertFalse(Car3dFragment.options(mStored).has("view"));
+        mStored.edit().putString("car3dPlate", " \"); alert(1); (\" ").putBoolean("car3dLights", false).commit();
+        assertEquals("\"); alert(1)", Car3dFragment.options(mStored).getString("plate"));
+        assertTrue(Car3dFragment.options(mStored).toString().contains("\\\""));
+        assertFalse(Car3dFragment.options(mStored).getBoolean("lights"));
+        assertTrue(Car3dFragment.options(mStored).getBoolean("tyres"));
+    }
+
+    @Test
+    public void motionAndDirectionsCanBeSet() throws Exception {
+        start(null);
+        String[][] switches = {{"mo", "car3dMotion", "true"}, {"flipSteering", "car3dFlipSteering", "false"},
+                {"flipLat", "car3dFlipSideways", "false"}, {"flipLon", "car3dFlipForward", "false"}};
+        for (String[] item : switches) {
+            boolean usual = Boolean.parseBoolean(item[2]);
+            assertEquals(item[0], usual, Car3dFragment.options(mStored).getBoolean(item[0]));
+            mStored.edit().putBoolean(item[1], !usual).commit();
+            assertEquals(item[0], !usual, Car3dFragment.options(mStored).getBoolean(item[0]));
+        }
     }
 
     /** Nothing is cut off, and the dots cover no dial, value, list or button. */
@@ -445,6 +581,7 @@ public class CarHostTest {
         for (int height : new int[]{384, 480}) {
             mHeight = height;
             start(null);
+            open(CarPages.GAUGES);
             Rect dots = where(R.id.pageDots);
             for (int id : new int[]{R.id.dial_Left, R.id.dial_Center, R.id.dial_Right, R.id.value_Element1,
                     R.id.value_Element2, R.id.value_Element3, R.id.value_Element4, R.id.icon_Element3, R.id.icon_Element4}) {
@@ -488,6 +625,7 @@ public class CarHostTest {
                         .putString("selectedView2_1", "coolantTemperature").putString("selectedView3_1", "outsideTemperature")
                         .putString("selectedView4_1", "tankLevelPrimary").commit();
                 start(null);
+                open(CarPages.GAUGES);
                 mWindow.setBackground(CarLook.background(mContext, looks[look + 1]));
                 String name = height + (look == 0 ? "-dark" : "-light");
                 sample();
@@ -504,7 +642,7 @@ public class CarHostTest {
                 fillStats();
                 Screens.save("page-stats-" + name, mWindow);
                 open(CarPages.STOPWATCH);
-                dot(1).setPressed(true);
+                dot(2).setPressed(true);
                 Screens.save("page-stopwatch-" + name, mWindow);
                 if (height == 384 || look == 0) {
                     mFragments.dispatchDestroy();
@@ -539,6 +677,35 @@ public class CarHostTest {
         refresh();
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    public void theGaugeTextsShowZeroAndColdTemperatures() throws Exception {
+        mStored.edit().putString("selectedView1_1", "coolantTemperature").putString("selectedView2_1", "oilTemperature")
+                .putString("selectedView3_1", "gearboxOilTemperature").commit();
+        start(null);
+        open(CarPages.GAUGES);
+        java.lang.reflect.Field field = DashboardFragment.class.getDeclaredField("mLastMeasurements");
+        field.setAccessible(true);
+        java.util.Map<String, Object> values =
+                (java.util.Map<String, Object>) field.get(manager().findFragmentByTag("dashboard"));
+        int[] texts = {R.id.value_Element1, R.id.value_Element2, R.id.value_Element3};
+        String[] keys = {"coolantTemperature", "oilTemperature", "gearboxOilTemperature"};
+        refresh();
+        for (int id : texts) {
+            assertEquals("-,-°", ((android.widget.TextView) mWindow.findViewById(id)).getText().toString());
+        }
+        for (float temperature : new float[]{89f, 0f, -6.5f}) {
+            for (String key : keys) {
+                values.put(key, temperature);
+            }
+            refresh();
+            for (int id : texts) {
+                assertEquals(String.format(java.util.Locale.US, "%.1f°", temperature),
+                        ((android.widget.TextView) mWindow.findViewById(id)).getText().toString());
+            }
+        }
+    }
+
     /** The timer that does this in the car does not run in a test. */
     private void refresh() throws Exception {
         java.lang.reflect.Method update = DashboardFragment.class.getDeclaredMethod("doUpdate");
@@ -569,6 +736,7 @@ public class CarHostTest {
             for (boolean values : new boolean[]{false, true}) {
                 mHeight = height;
                 start(null);
+                open(CarPages.GAUGES);
                 two(true, values ? FOUR : new String[]{"none", "1", "none", "none"});
                 android.graphics.RectF left = drawn(R.id.dial_Left);
                 android.graphics.RectF right = drawn(R.id.dial_Right);
@@ -578,7 +746,9 @@ public class CarHostTest {
                 assertTrue(left.top >= 33 && left.bottom <= height);
                 assertTrue(drawn(R.id.dial_Center).right < 0);
                 // The dials are round, so the corner of the dots can be inside the square but not on the dial.
+                // What is drawn of the dots is a band in the middle, 32 high.
                 Rect dots = where(R.id.pageDots);
+                dots.inset(4, (dots.height() - 32) / 2);
                 double corner = Math.hypot(dots.left - left.centerX(), dots.top - left.centerY());
                 assertTrue(corner + " " + left, corner >= left.width() / 2 - 1);
                 if (values) {
@@ -593,7 +763,7 @@ public class CarHostTest {
                             last = at.bottom;
                         }
                     }
-                    assertTrue("" + last, last <= dots.top + 1);
+                    assertTrue("" + last, last <= where(R.id.pageDots).top + 1);
                 }
                 mFragments.dispatchDestroy();
             }
@@ -604,6 +774,7 @@ public class CarHostTest {
     @Test
     public void threeGaugesLookTheSameAfterTwo() {
         start(null);
+        open(CarPages.GAUGES);
         int[] ids = {R.id.dial_Left, R.id.dial_Center, R.id.dial_Right, R.id.value_Element1, R.id.icon_Element4};
         android.graphics.RectF[] before = new android.graphics.RectF[ids.length];
         for (int i = 0; i < ids.length; i++) {
@@ -618,8 +789,47 @@ public class CarHostTest {
     }
 
     @Test
+    public void theNeedlesFitAlthoughTheGaugesWereMadeBehindTheCarPage() throws Exception {
+        // One of the themes with a picture as needle
+        mStored.edit().putString("selectedTheme", "VW GTI").commit();
+        start(null);
+        com.github.anastr.speedviewlib.Speedometer dial = mWindow.findViewById(R.id.dial_Left);
+        assertEquals(0, dial.getHeight());
+        open(CarPages.GAUGES);
+        java.lang.reflect.Field needle = com.github.anastr.speedviewlib.Speedometer.class.getDeclaredField("indicator");
+        needle.setAccessible(true);
+        Object indicator = needle.get(dial);
+        assertTrue(indicator instanceof com.github.anastr.speedviewlib.components.Indicators.ImageIndicator);
+        java.lang.reflect.Field height = indicator.getClass().getDeclaredField("height");
+        height.setAccessible(true);
+        assertEquals(dial.getHeight(), ((Number) height.get(indicator)).intValue());
+    }
+
+    /** The gauges are made while the 3D page is open. */
+    @Test
+    public void aLayoutChosenBehindTheCarPageIsThereWhenTheGaugesOpen() throws Exception {
+        start(null);
+        open(CarPages.GAUGES);
+        two(true);
+        android.graphics.RectF expected = drawn(R.id.dial_Left);
+        two(false);
+        android.graphics.RectF three = drawn(R.id.dial_Left);
+        open(CarPages.CAR);
+        two(true);
+        open(CarPages.GAUGES);
+        assertEquals(expected, drawn(R.id.dial_Left));
+        assertTrue(drawn(R.id.dial_Center).right < 0);
+        open(CarPages.CAR);
+        two(false);
+        open(CarPages.GAUGES);
+        assertEquals(three, drawn(R.id.dial_Left));
+        Screens.save("gauges-after-hidden", mWindow);
+    }
+
+    @Test
     public void aTapOnALargeGaugeShowsItsGraphUntilTheNextTap() {
         start(null);
+        open(CarPages.GAUGES);
         two(true);
         android.graphics.RectF dial = drawn(R.id.dial_Right);
         tap(dial.centerX(), dial.bottom - 15);
@@ -639,6 +849,7 @@ public class CarHostTest {
                 .putString("selectedClockLeft1", "navigation").putString("selectedClockRight1", "exlap-oilTemperature")
                 .remove("selectedClockCenter1").putString("selectedView1_1", "1").remove("threeGauges").commit();
         start(null);
+        open(CarPages.GAUGES);
         sample();
         assertEquals("three gauges", View.VISIBLE, mWindow.findViewById(R.id.constraintClockCenter).getVisibility());
         assertTrue(drawn(R.id.dial_Center).left > 200);
@@ -658,6 +869,7 @@ public class CarHostTest {
     public void highestValuesStayUntilTheGaugeChanges() throws Exception {
         mStored.edit().putBoolean("maxValuesActive", true).commit();
         start(null);
+        open(CarPages.GAUGES);
         sample();
         assertEquals("2.1", shown(R.id.textMaxRight));
         swipeLeft();

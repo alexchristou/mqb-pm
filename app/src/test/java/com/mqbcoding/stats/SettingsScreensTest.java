@@ -109,6 +109,9 @@ public class SettingsScreensTest {
         data.dismiss();
         SettingsFragment look = show(SettingsScreen.APPEARANCE);
         Screens.save("phone-appearance-" + suffix, window());
+        look.getListView().scrollBy(0, 1050);
+        idle();
+        Screens.save("phone-appearance-car3d-" + suffix, window());
         for (String key : new String[]{"selectedTheme", "selectedBackground", "selectedFont"}) {
             Dialog sheet = openPicker(look, key);
             Screens.save("phone-pick-" + key + "-" + suffix, window(), sheet.getWindow().getDecorView());
@@ -208,6 +211,20 @@ public class SettingsScreensTest {
         idle();
         assertFalse(dialog.isShowing());
         assertEquals("55", mStored.getString("fueltanksize", null));
+    }
+
+    @Test
+    public void theNumberPlateIsStoredAndShown() {
+        open();
+        SettingsFragment look = show(SettingsScreen.APPEARANCE);
+        assertEquals("", look.findPreference("car3dPlate").getSummary().toString());
+        assertEquals("GR", look.findPreference("car3dCountry").getSummary().toString());
+        AlertDialog dialog = (AlertDialog) openPicker(look, "car3dPlate");
+        ((TextView) dialog.findViewById(R.id.dialog_text)).setText("ABC 1234");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        idle();
+        assertEquals("ABC 1234", mStored.getString("car3dPlate", null));
+        assertEquals("ABC 1234", look.findPreference("car3dPlate").getSummary().toString());
     }
 
     private void choose(int button) {

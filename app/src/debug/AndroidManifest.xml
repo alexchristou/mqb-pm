@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only in debug builds: the car pages in an ordinary window, with made-up car data. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".TestCarActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:exported="true"
+            android:resizeableActivity="true"
+            android:theme="@style/AppTheme.VolkswagenGTI" />
+        <service
+            android:name=".TestCarData"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.github.martoreto.aauto.vex.CAR_STATS_PROVIDER" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

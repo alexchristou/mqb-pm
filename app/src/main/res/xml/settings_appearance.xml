@@ -31,6 +31,67 @@
             app:pickerImages="@array/thumbs_backgrounds"
             app:unsetValue="background_incar_black" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/car3d_title">
+        <EditTextPreference
+            android:key="car3dPlate"
+            android:defaultValue=""
+            android:title="@string/car3d_plate" />
+        <EditTextPreference
+            android:key="car3dCountry"
+            android:defaultValue="GR"
+            android:title="@string/car3d_country" />
+        <SwitchPreferenceCompat
+            android:key="car3dIndicators"
+            android:defaultValue="true"
+            android:title="@string/car3d_indicators" />
+        <SwitchPreferenceCompat
+            android:key="car3dLights"
+            android:defaultValue="true"
+            android:title="@string/car3d_lights" />
+        <SwitchPreferenceCompat
+            android:key="car3dTyres"
+            android:defaultValue="true"
+            android:title="@string/car3d_tyres" />
+        <SwitchPreferenceCompat
+            android:key="car3dLean"
+            android:defaultValue="true"
+            android:title="@string/car3d_lean" />
+        <SwitchPreferenceCompat
+            android:key="car3dForce"
+            android:defaultValue="true"
+            android:title="@string/car3d_force" />
+        <SwitchPreferenceCompat
+            android:key="car3dMotion"
+            android:defaultValue="true"
+            android:summary="@string/car3d_motion_summary"
+            android:title="@string/car3d_motion" />
+        <SwitchPreferenceCompat
+            android:key="car3dLeft"
+            android:defaultValue="true"
+            android:title="@string/car3d_left" />
+        <SwitchPreferenceCompat
+            android:key="car3dMiddle"
+            android:defaultValue="true"
+            android:title="@string/car3d_middle" />
+        <SwitchPreferenceCompat
+            android:key="car3dRight"
+            android:defaultValue="true"
+            android:title="@string/car3d_right" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/car3d_flip">
+        <SwitchPreferenceCompat
+            android:key="car3dFlipSteering"
+            android:defaultValue="false"
+            android:title="@string/car3d_flip_steering" />
+        <SwitchPreferenceCompat
+            android:key="car3dFlipSideways"
+            android:defaultValue="false"
+            android:title="@string/car3d_flip_sideways" />
+        <SwitchPreferenceCompat
+            android:key="car3dFlipForward"
+            android:defaultValue="false"
+            android:title="@string/car3d_flip_forward" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/ui_group_gauge_options">
         <SwitchPreferenceCompat
             android:key="highVisActive"

@@ -60,7 +60,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
         onClick(SettingsActivity.PREF_LOCATION, () -> activity().checkLocationPermissions());
         onClick("listProviders", this::listProviders);
 
-        for (String key : new String[]{"bigqueryProjectId", "bigqueryDataset", "bigqueryTable"}) {
+        for (String key : new String[]{"bigqueryProjectId", "bigqueryDataset", "bigqueryTable",
+                "car3dPlate", "car3dCountry"}) {
             EditTextPreference text = findPreference(key);
             if (text != null) {
                 text.setSummaryProvider(p -> isEmpty(text.getText()) ? getString(R.string.ui_empty_value) : text.getText());

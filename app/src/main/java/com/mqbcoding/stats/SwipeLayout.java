@@ -16,10 +16,16 @@ public class SwipeLayout extends FrameLayout {
         void onSwipe(int step);
     }
 
+    interface Keeper {
+        /** @return whether the page itself uses a drag that starts here */
+        boolean keeps(float x, float y);
+    }
+
     private static final int MIN_FLING_DP = 400;
 
     private final int mSlop;
     private Listener mListener;
+    private Keeper mKeeper = (x, y) -> false;
     private View mPage;
     private VelocityTracker mVelocity;
     private float mDownX;
@@ -42,6 +48,10 @@ public class SwipeLayout extends FrameLayout {
         mListener = listener;
     }
 
+    void setKeeper(Keeper keeper) {
+        mKeeper = keeper;
+    }
+
     @Override
     public boolean onInterceptTouchEvent(MotionEvent event) {
         return track(event) && mDragging;
@@ -56,7 +66,7 @@ public class SwipeLayout extends FrameLayout {
     private boolean track(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             mDragging = false;
-            mRejected = mListener == null || mChanging;
+            mRejected = mListener == null || mChanging || mKeeper.keeps(event.getX(), event.getY());
             mDownX = event.getX();
             mDownY = event.getY();
             forgetVelocity();

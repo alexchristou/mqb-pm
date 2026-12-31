@@ -72,7 +72,7 @@ public class MainCarActivity extends CarActivity {
         preferences = PreferenceManager.getDefaultSharedPreferences(this);
         preferenceChangeHandler();
         mPages = new CarPages(getSupportFragmentManager(), findViewById(R.id.car_screen),
-                bundle == null ? CarPages.GAUGES : bundle.getInt(CURRENT_PAGE_KEY));
+                bundle == null ? CarPages.CAR : bundle.getInt(CURRENT_PAGE_KEY));
 
         getCarUiController().getStatusBarController().hideTitle();
         switchOffMenu();

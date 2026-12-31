@@ -340,4 +340,23 @@
     <string name="dash4_elementCenter5">Avg consumption:</string>
     <string name="locationSource_googlemaps">Google Maps</string>
     <string name="locationSource_geocoding">Geocoding</string>
+
+    <string name="car3d_title">3D car</string>
+    <string name="car3d_failed">The 3D car can’t be shown on this phone right now. The other pages still work.</string>
+    <string name="car3d_plate">Number plate</string>
+    <string name="car3d_country">Country on the plate</string>
+    <string name="car3d_indicators">Indicators</string>
+    <string name="car3d_lights">Lights</string>
+    <string name="car3d_tyres">Tyre readings</string>
+    <string name="car3d_lean">Body lean</string>
+    <string name="car3d_force">G-force</string>
+    <string name="car3d_motion">Motion readings</string>
+    <string name="car3d_motion_summary">Accelerator, steering angle and yaw rate</string>
+    <string name="car3d_flip">If something moves the wrong way</string>
+    <string name="car3d_flip_steering">Reverse steering</string>
+    <string name="car3d_flip_sideways">Reverse left and right g-force</string>
+    <string name="car3d_flip_forward">Reverse acceleration and braking g-force</string>
+    <string name="car3d_left">Left readings</string>
+    <string name="car3d_middle">Middle readings</string>
+    <string name="car3d_right">Right readings</string>
 </resources>

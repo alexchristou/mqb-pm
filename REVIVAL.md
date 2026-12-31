@@ -1,4 +1,4 @@
-# Reviving Performance Monitor (0.94.0)
+# Reviving Performance Monitor (0.96.0)
 
 ## Why it stopped working
 
@@ -48,6 +48,46 @@ fits a free-form gauge dashboard.
   they use plain views. `CarHostTest` runs them in a similar host.
 - Known and left alone: the last RPM alert is saved as `engineSpeedESWarn` but read as
   `engineSpeedESWarm` in `EngineSpeedMonitor.kt`, so changing it has no effect.
+
+### The car in 3D (0.95.0)
+
+The car screen starts with a new page. The order is 3D car, Gauges, Stats, Stopwatch.
+
+- `assets/live-car.html` draws it with WebGL in a WebView (`Car3dFragment`). It is one file with the
+  model and three.js inside. Network, file and content access are off, and the page can only call
+  `ready`, `failed` and `viewChanged`.
+- Drag on the car to turn it, or anywhere else to change pages. The view is remembered.
+- It stops while another page is open. If WebGL is missing or the renderer stops, a message is shown
+  and the other pages go on. Opening the page again tries again.
+- Phone: Appearance > 3D car has the number plate, the country and what is shown. They are kept in the
+  app's settings, which Android's own backup can include, as before.
+- The log has one line 30 seconds after the page opens: `Car3dFragment: 3D page: {"fps":…}`.
+- `CarPageData` turns car data into what the page shows. Only values whose meaning is known from the
+  existing gauges are used. A value that the car does not send, or sends as "nodata" or "error", is
+  hidden (since 0.96.0). 0 is a real value and is always shown, also by the
+  temperature texts of the Gauges page, which used to leave out 0 and below.
+- The VAG service subscribes to everything that the car lists (`ExlapReader`), whichever page is open. It
+  passes on what the car sends and never repeats a value, so a value that stays the same is not old.
+
+| Not used | Why |
+| --- | --- |
+| `tyreStates.*` other than `OK` | Possible words not known. Low tyres are found by comparing pressures |
+| `lightState_front`, `lightState_rear` | Only the names are known. `displayNightDesign` switches the lights |
+| Hazard lights | Only off, left and right are documented for `blinkingState` |
+
+- G-force, body lean, yaw rate and accelerator are the car's own values, never worked out from others.
+  If the car names a unit, it is used. If not, lateral is taken as g, longitudinal as m/s², yaw rate as °/s,
+  accelerator as 0 to 1 and brake pressure as 0 to 100, as the gauges do. The log line
+  `Units named by the car:` says what the car calls them.
+- **Check the directions in the car:** the dot should go right in a left bend and down when speeding up.
+  If not, Appearance has switches under "If something moves the wrong way".
+- `wheelAngle` is taken as positive to the left, as the gauge and the dashboard do. A variable name in
+  `WheelStateMonitor` suggests the opposite. **Check in the car: the front wheels must turn the same
+  way as the real ones.**
+- Measured in the Desktop Head Unit on 29 December 2026: 30 pictures a second (its own limit) at the
+  highest quality on an Adreno 810, without car data. The real head unit is not measured yet.
+- Debug builds have `TestCarActivity` and `TestCarData`, which show the pages with made-up data on an
+  emulator. They are in `src/debug` and not in the release.
 
 ### One dashboard, stats and a stopwatch (0.94.0)
 
@@ -115,7 +155,9 @@ Android 8 and later.
 | Launcher: Customize launcher | Listed and ticked, no `Package DENIED` line |
 | Car: open the dashboard | Gauges and icons appear, no crash |
 | Car: engine running, a few minutes | Values change |
-| Car: swipe left and right, tap the dots | Gauges, Stats, Stopwatch, and round again |
+| Car: swipe left and right beside the car, tap the dots | 3D car, Gauges, Stats, Stopwatch, and round again |
+| Car: drag on the 3D car | It turns, and the page stays |
+| Car: steer left and right, indicate, brake, reverse | The 3D car does the same |
 | Car: swipe in from the left edge | No side menu opens |
 | Car: unplug and plug in again | Dashboard and data come back |
 
@@ -158,4 +200,5 @@ Uninstall `com.mqbcoding.stats`. The AAAD copy is a separate app and stays. For 
 - The car showing the app. On the phone, Android Auto lists it in Customize launcher.
 - The dashboard drawing on the real head unit. It does draw in the Desktop Head Unit.
 - Real finger swipes and the knob on the head unit, and that no side menu opens from the edge.
+- The 3D page with live data: directions of steering, indicators, lights, and which values the car sends.
 - Live data from the VAG service. The last car test crashed before any arrived.
