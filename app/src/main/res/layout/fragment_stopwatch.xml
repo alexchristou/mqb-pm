@@ -76,79 +76,77 @@
         app:layout_constraintStart_toStartOf="@+id/dialMeasStopWatch"
         app:layout_constraintTop_toTopOf="@+id/textSwTimer2" />
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <FrameLayout
         android:id="@+id/clSwBtns"
-        android:layout_width="wrap_content"
-        android:layout_height="251dp"
+        android:layout_width="112dp"
+        android:layout_height="250dp"
         android:layout_marginStart="8dp"
         app:layout_constraintStart_toEndOf="@+id/dialMeasStopWatch"
         app:layout_constraintTop_toTopOf="@+id/dialMeasStopWatch">
 
-        <Button
+        <ImageButton
             android:id="@+id/imgbtnSwPause"
-            android:layout_width="wrap_content"
-            android:layout_height="60dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/sw_button_selector"
-            android:drawableTop="@drawable/ic_pause"
-            android:visibility="invisible"
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintLeft_toLeftOf="parent"
-            app:layout_constraintRight_toRightOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_pause" />
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:background="@drawable/car_button"
+            android:contentDescription="@string/car_sw_pause"
+            android:padding="18dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/car_ic_pause"
+            android:layout_gravity="top"
+            android:visibility="invisible" />
 
-        <Button
+        <ImageButton
             android:id="@+id/imgbtnSwStart"
-            android:layout_width="wrap_content"
-            android:layout_height="60dp"
-            android:background="@drawable/sw_button_selector"
-            android:drawableTop="@drawable/ic_start"
-            android:elevation="0dp"
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintLeft_toLeftOf="parent"
-            app:layout_constraintRight_toRightOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/imgbtnSwPause"
-            app:srcCompat="@drawable/ic_start" />
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:background="@drawable/car_button"
+            android:contentDescription="@string/car_sw_start"
+            android:padding="18dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/car_ic_start"
+            android:layout_gravity="top" />
 
-        <Button
-            android:id="@+id/imgbtnSwReset"
-            android:layout_width="wrap_content"
-            android:layout_height="60dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/sw_button_selector"
-            android:drawableTop="@drawable/ic_reset"
-            app:layout_constraintBottom_toBottomOf="parent"
-
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintLeft_toLeftOf="parent"
-            app:layout_constraintRight_toRightOf="parent" />
-
-        <Button
+        <ImageButton
             android:id="@+id/imgbtnSwSaveLap"
-            android:layout_width="wrap_content"
-            android:layout_height="60dp"
-            android:layout_marginBottom="8dp"
-            android:layout_marginTop="5dp"
-            android:background="@drawable/sw_button_selector"
-            android:drawableTop="@drawable/ic_savelap"
-            app:layout_constraintBottom_toTopOf="@+id/imgbtnSwReset"
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintLeft_toLeftOf="parent"
-            app:layout_constraintRight_toRightOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/imgbtnSwStart" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:background="@drawable/car_button"
+            android:contentDescription="@string/car_sw_lap"
+            android:padding="18dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/car_ic_lap"
+            android:layout_gravity="center_vertical" />
 
+        <ImageButton
+            android:id="@+id/imgbtnSwReset"
+            android:layout_width="match_parent"
+            android:layout_height="76dp"
+            android:background="@drawable/car_button"
+            android:contentDescription="@string/car_sw_reset"
+            android:padding="18dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/car_ic_reset"
+            android:layout_gravity="bottom" />
+    </FrameLayout>
 
     <ListView
         android:id="@+id/listSwLaps"
-        android:layout_width="388dp"
+        android:layout_width="0dp"
         android:layout_height="250dp"
-        android:layout_centerHorizontal="true"
-        android:layout_marginRight="16dp"
-        android:background="@drawable/btn_background"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/car_panel"
+        android:clipToPadding="false"
+        android:divider="#33FFFFFF"
+        android:dividerHeight="1dp"
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp"
         app:layout_constraintBottom_toBottomOf="@+id/dialMeasStopWatch"
-        app:layout_constraintRight_toRightOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@+id/clSwBtns"
         app:layout_constraintTop_toTopOf="@+id/dialMeasStopWatch" />
 
     <TextView

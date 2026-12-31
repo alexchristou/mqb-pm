@@ -14,7 +14,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -36,7 +35,7 @@ public class StopwatchFragment extends CarFragment {
     TextView textTimer;
 
 
-    Button btnStart, btnPause, btnReset, btnLap;
+    View btnStart, btnPause, btnReset, btnLap;
     long MillisecondTime, StartTime, TimeBuff, UpdateTime = 0L ;
     Handler handler;
     int Seconds, Minutes, MilliSeconds, Laps ;
@@ -85,36 +84,7 @@ public class StopwatchFragment extends CarFragment {
 
 
         //set textview to have a custom digital font:
-        Typeface typeface = Typeface.createFromAsset(getContext().getAssets(), "digital.ttf");
-        switch(selectedFont){
-            case "segments":
-                typeface = Typeface.createFromAsset(getContext().getAssets(), "digital.ttf");
-                break;
-            case "seat":
-                typeface = Typeface.createFromAsset(getContext().getAssets(), "SEAT_MetaStyle_MonoDigit_Regular.ttf");
-                break;
-            case "audi":
-                typeface = Typeface.createFromAsset(getContext().getAssets(), "AudiTypeDisplayHigh.ttf");
-                break;
-            case "vw":
-                typeface = Typeface.createFromAsset(getContext().getAssets(), "VWTextCarUI-Regular.ttf");
-                break;
-            case "vw2":
-                typeface = Typeface.createFromAsset(getContext().getAssets(), "VWThesis_MIB_Regular.ttf");
-                break;
-            case "frutiger":
-                typeface = Typeface.createFromAsset(getContext().getAssets(), "Frutiger.otf");
-                break;
-            case "vw3":
-                typeface = Typeface.createFromAsset(getContext().getAssets(), "VW_Digit_Reg.otf");
-                break;
-            case "skoda":
-                typeface = Typeface.createFromAsset(getContext().getAssets(), "Skoda.ttf");
-                break;
-            case "larabie":
-                typeface = Typeface.createFromAsset(getContext().getAssets(), "Larabie.ttf");
-                break;
-        }
+        Typeface typeface = CarLook.typeface(getContext(), selectedFont);
 
 
         textSwTimer= rootView.findViewById(R.id.textSwTimer2);
@@ -170,7 +140,7 @@ public class StopwatchFragment extends CarFragment {
 
         ListElementsArrayList = new ArrayList<String>(Arrays.asList(ListElements));
 
-        adapter = new ArrayAdapter<String>(getContext(),android.R.layout.simple_list_item_1, ListElementsArrayList
+        adapter = new ArrayAdapter<String>(getContext(),R.layout.list_lap_item, ListElementsArrayList
         );
 
         listView.setAdapter(adapter);

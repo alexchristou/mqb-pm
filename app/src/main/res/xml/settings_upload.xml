@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <SwitchPreferenceCompat
+        android:key="uploadToBigquery"
+        android:defaultValue="false"
+        android:title="@string/pref_upload_to_bigquery_title" />
+    <PreferenceCategory android:title="@string/ui_group_upload_target">
+        <Preference
+            android:key="accountName"
+            android:title="@string/pref_choose_account_title"
+            android:dependency="uploadToBigquery" />
+        <EditTextPreference
+            android:key="bigqueryProjectId"
+            android:title="@string/pref_bigquery_project_id_title"
+            android:dependency="uploadToBigquery" />
+        <EditTextPreference
+            android:key="bigqueryDataset"
+            android:title="@string/pref_bigquery_dataset_title"
+            android:dependency="uploadToBigquery" />
+        <EditTextPreference
+            android:key="bigqueryTable"
+            android:title="@string/pref_bigquery_table_title"
+            android:defaultValue="@string/pref_bigquery_table_default"
+            android:dependency="uploadToBigquery" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_upload_actions">
+        <Preference
+            android:key="kickUploads"
+            android:title="@string/pref_kick_uploads_title"
+            android:dependency="uploadToBigquery" />
+        <Preference
+            android:key="bigqueryReuploadLast"
+            android:title="@string/pref_bigquery_reupload_last_title"
+            android:dependency="uploadToBigquery" />
+        <Preference
+            android:key="bigqueryReuploadAll"
+            android:title="@string/pref_bigquery_reupload_all_title"
+            android:dependency="uploadToBigquery" />
+        <Preference
+            android:key="cancelUploads"
+            android:title="@string/pref_cancel_uploads_title"
+            android:dependency="uploadToBigquery" />
+    </PreferenceCategory>
+</PreferenceScreen>

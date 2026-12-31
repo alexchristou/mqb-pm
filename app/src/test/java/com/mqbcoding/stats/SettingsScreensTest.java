@@ -1,0 +1,254 @@
+package com.mqbcoding.stats;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.Manifest;
+import android.app.Dialog;
+import android.content.SharedPreferences;
+import android.os.Looper;
+import android.view.View;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.textfield.TextInputLayout;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 35, qualifiers = "w411dp-h891dp-xhdpi")
+public class SettingsScreensTest {
+    private ActivityController<SettingsActivity> mController;
+    private SettingsActivity mActivity;
+    private SharedPreferences mStored;
+
+    @Before
+    public void prepare() {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(
+                Manifest.permission.POST_NOTIFICATIONS, "com.google.android.gms.permission.CAR_VENDOR_EXTENSION");
+        mStored = PreferenceManager.getDefaultSharedPreferences(RuntimeEnvironment.getApplication());
+    }
+
+    private void open() {
+        mController = Robolectric.buildActivity(SettingsActivity.class).setup();
+        mActivity = mController.get();
+        idle();
+    }
+
+    private static void idle() {
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+    }
+
+    private SettingsFragment screen(SettingsScreen screen) {
+        return (SettingsFragment) mActivity.getSupportFragmentManager().findFragmentByTag(screen.name());
+    }
+
+    private SettingsFragment show(SettingsScreen screen) {
+        mActivity.showScreen(screen);
+        idle();
+        return screen(screen);
+    }
+
+    private View window() {
+        return mActivity.getWindow().getDecorView();
+    }
+
+    private static Dialog openPicker(SettingsFragment screen, String key) {
+        Preference preference = screen.findPreference(key);
+        assertNotNull(key, preference);
+        screen.onDisplayPreferenceDialog(preference);
+        screen.getChildFragmentManager().executePendingTransactions();
+        idle();
+        for (Fragment fragment : screen.getChildFragmentManager().getFragments()) {
+            if (fragment instanceof DialogFragment) {
+                return ((DialogFragment) fragment).getDialog();
+            }
+        }
+        throw new AssertionError("no dialog for " + key);
+    }
+
+    private static View row(Dialog sheet, String label) {
+        RecyclerView list = sheet.findViewById(R.id.sheet_list);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            TextView text = list.getChildAt(i).findViewById(R.id.choice_label);
+            if (label.contentEquals(text.getText()) && list.getChildAt(i).hasOnClickListeners()) {
+                return list.getChildAt(i);
+            }
+        }
+        throw new AssertionError("not shown: " + label);
+    }
+
+    private void picture(String suffix) throws Exception {
+        mStored.edit().putString("selectedTheme", "Skoda vRS").putString("selectedFont", "skoda")
+                .putString("selectedBackground", "background_incar_skoda").putBoolean("d2_active", true).commit();
+        open();
+        Screens.save("phone-dashboards-" + suffix, window());
+        Dialog data = openPicker(screen(SettingsScreen.DASHBOARD_1), "selectedClockLeft1");
+        Screens.save("phone-pick-data-" + suffix, window(), data.getWindow().getDecorView());
+        data.dismiss();
+        SettingsFragment look = show(SettingsScreen.APPEARANCE);
+        Screens.save("phone-appearance-" + suffix, window());
+        for (String key : new String[]{"selectedTheme", "selectedBackground", "selectedFont"}) {
+            Dialog sheet = openPicker(look, key);
+            Screens.save("phone-pick-" + key + "-" + suffix, window(), sheet.getWindow().getDecorView());
+            sheet.dismiss();
+            idle();
+        }
+        SettingsFragment alerts = show(SettingsScreen.ALERTS);
+        Screens.save("phone-alerts-" + suffix, window());
+        Dialog number = openPicker(alerts, "oilTempThreshold");
+        Screens.save("phone-number-" + suffix, window(), number.getWindow().getDecorView());
+        number.dismiss();
+        show(SettingsScreen.MORE);
+        Screens.save("phone-more-" + suffix, window());
+        show(SettingsScreen.UPLOAD);
+        Screens.save("phone-upload-" + suffix, window());
+        show(SettingsScreen.DASHBOARD_5);
+        Screens.save("phone-service-" + suffix, window());
+    }
+
+    // Android 11 has no wallpaper colours, so these show the app's own palette.
+    @Test
+    @Config(sdk = 30)
+    public void lightPictures() throws Exception {
+        picture("light");
+    }
+
+    @Test
+    @Config(sdk = 30, qualifiers = "+night")
+    public void darkPictures() throws Exception {
+        picture("dark");
+    }
+
+    @Test
+    public void backLeavesSubScreensFirst() {
+        open();
+        show(SettingsScreen.DASHBOARD_3);
+        show(SettingsScreen.MORE);
+        show(SettingsScreen.UPLOAD);
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        assertTrue(screen(SettingsScreen.MORE).isVisible());
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        assertTrue(screen(SettingsScreen.DASHBOARD_3).isVisible());
+        assertFalse(mActivity.isFinishing());
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        assertTrue(mActivity.isFinishing());
+    }
+
+    @Test
+    public void tabsKeepTheirPlaceAndSurviveRotation() {
+        open();
+        BottomNavigationView nav = mActivity.findViewById(R.id.bottom_nav);
+        nav.setSelectedItemId(R.id.tab_appearance);
+        idle();
+        RecyclerView list = screen(SettingsScreen.APPEARANCE).getListView();
+        list.scrollBy(0, 400);
+        int offset = list.computeVerticalScrollOffset();
+        assertTrue(offset > 0);
+        nav.setSelectedItemId(R.id.tab_alerts);
+        idle();
+        nav.setSelectedItemId(R.id.tab_appearance);
+        idle();
+        assertEquals(offset, list.computeVerticalScrollOffset());
+
+        mController.recreate();
+        mActivity = mController.get();
+        idle();
+        assertTrue(screen(SettingsScreen.APPEARANCE).isVisible());
+        assertEquals(R.id.tab_appearance,
+                ((BottomNavigationView) mActivity.findViewById(R.id.bottom_nav)).getSelectedItemId());
+    }
+
+    @Test
+    public void pickingAValueStoresIt() {
+        open();
+        SettingsFragment first = screen(SettingsScreen.DASHBOARD_1);
+        Dialog sheet = openPicker(first, "selectedClockLeft1");
+        ((TextView) sheet.findViewById(R.id.sheet_search)).setText("gearbox");
+        idle();
+        row(sheet, "Gearbox temperature").performClick();
+        idle();
+        assertEquals("exlap-gearboxOilTemperature", mStored.getString("selectedClockLeft1", null));
+        assertEquals("Gearbox temperature", first.findPreference("selectedClockLeft1").getSummary().toString());
+    }
+
+    @Test
+    public void aWrongNumberKeepsTheDialogOpen() {
+        open();
+        AlertDialog dialog = (AlertDialog) openPicker(show(SettingsScreen.MORE), "fueltanksize");
+        TextView text = dialog.findViewById(R.id.dialog_text);
+        text.setText("");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        idle();
+        assertTrue(dialog.isShowing());
+        assertNotNull(((TextInputLayout) dialog.findViewById(R.id.dialog_box)).getError());
+        assertEquals("50", mStored.getString("fueltanksize", null));
+        text.setText("055");
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        idle();
+        assertFalse(dialog.isShowing());
+        assertEquals("55", mStored.getString("fueltanksize", null));
+    }
+
+    @Test
+    public void theNavigationCardStaysAway() {
+        open();
+        Preference card = screen(SettingsScreen.DASHBOARD_1).findPreference("ui_navigation_card");
+        assertTrue(card.isVisible());
+        window().findViewById(R.id.card_dismiss).performClick();
+        idle();
+        assertFalse(card.isVisible());
+        mController.recreate();
+        mActivity = mController.get();
+        idle();
+        assertFalse(screen(SettingsScreen.DASHBOARD_1).findPreference("ui_navigation_card").isVisible());
+        assertNull(mStored.getAll().get("navigationCardDismissed"));
+    }
+
+    @Test
+    public void unitsStoreTheOldTrueOrFalse() {
+        open();
+        show(SettingsScreen.MORE);
+        assertEquals(true, mStored.getAll().get("selectTemperatureUnit"));
+        window().findViewById(R.id.unit_false).performClick();
+        idle();
+        assertEquals(false, mStored.getAll().get("selectTemperatureUnit"));
+    }
+
+    @Test
+    @Config(sdk = 26)
+    public void theOldestAndroidStillOpensEveryTab() {
+        open();
+        for (SettingsScreen screen : SettingsScreen.values()) {
+            assertTrue(show(screen).isVisible());
+        }
+    }
+
+    @Test
+    public void previewLabelsKeepWordsWhole() {
+        android.widget.TextView view = new android.widget.TextView(RuntimeEnvironment.getApplication());
+        view.setLayoutParams(new android.view.ViewGroup.LayoutParams(60, 100));
+        CarPreviewPreference.keepWordsWhole(view, "Oil temperature");
+        org.junit.Assert.assertTrue(view.getPaint().measureText("temperature") <= 60);
+    }
+}

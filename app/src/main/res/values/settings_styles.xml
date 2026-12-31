@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The phone screens. Kept apart from AppTheme, which the car themes build on. -->
+    <style name="Theme.Settings" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/ui_primary</item>
+        <item name="colorOnPrimary">@color/ui_on_primary</item>
+        <item name="colorPrimaryContainer">@color/ui_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/ui_on_primary_container</item>
+        <item name="colorSecondary">@color/ui_secondary</item>
+        <item name="colorOnSecondary">@color/ui_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/ui_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/ui_on_secondary_container</item>
+        <item name="colorSurface">@color/ui_surface</item>
+        <item name="colorOnSurface">@color/ui_on_surface</item>
+        <item name="colorSurfaceVariant">@color/ui_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/ui_on_surface_variant</item>
+        <item name="colorOutline">@color/ui_outline</item>
+        <item name="colorOutlineVariant">@color/ui_outline_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/ui_surface_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/ui_surface_low</item>
+        <item name="colorSurfaceContainer">@color/ui_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/ui_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/ui_surface_highest</item>
+        <item name="android:colorBackground">@color/ui_surface</item>
+        <item name="preferenceTheme">@style/PreferenceTheme.Settings</item>
+    </style>
+
+    <style name="PreferenceTheme.Settings" parent="PreferenceThemeOverlay">
+        <item name="preferenceCategoryStyle">@style/Preference.Settings.Category</item>
+        <item name="preferenceStyle">@style/Preference.Settings</item>
+        <item name="dialogPreferenceStyle">@style/Preference.Settings.Dialog</item>
+        <item name="editTextPreferenceStyle">@style/Preference.Settings.EditText</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.Settings.Switch</item>
+    </style>
+    <style name="Preference.Settings" parent="Preference.Material">
+        <item name="layout">@layout/pref_row</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+    <style name="Preference.Settings.Category" parent="Preference.Category.Material">
+        <item name="layout">@layout/pref_category</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+    <style name="Preference.Settings.Dialog" parent="Preference.DialogPreference.Material">
+        <item name="layout">@layout/pref_row</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+    <style name="Preference.Settings.EditText" parent="Preference.DialogPreference.EditTextPreference.Material">
+        <item name="layout">@layout/pref_row</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+    <style name="Preference.Settings.Switch" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="layout">@layout/pref_row</item>
+        <item name="widgetLayout">@layout/pref_widget_switch</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+</resources>

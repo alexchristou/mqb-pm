@@ -263,7 +263,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintRight_toLeftOf="@+id/constraintClockCenter"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="parent">
+        app:layout_constraintTop_toTopOf="parent">
 
 
         <TextView
@@ -364,7 +364,7 @@
         app:layout_constraintLeft_toLeftOf="@+id/constraintClockCenter"
         app:layout_constraintRight_toRightOf="@+id/constraintClockCenter"
         app:layout_constraintTop_toTopOf="@+id/constraintClockRight"
-        tools:ignore="ContentDescription"
+        tools:ignore="ContentDescription,UseAppTint"
         tools:visibility="gone" />
 
     <androidx.constraintlayout.widget.ConstraintLayout

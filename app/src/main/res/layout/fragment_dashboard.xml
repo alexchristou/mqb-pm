@@ -32,8 +32,11 @@
 
     <TextView
         android:id="@+id/textTitle"
-        android:layout_width="580dp"
+        android:layout_width="0dp"
         android:layout_height="0dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:ellipsize="end"
         android:gravity="center_vertical"
         android:maxLines="1"
         android:text="@string/app_car_service_name"
@@ -178,31 +181,31 @@
         app:layout_constraintLeft_toRightOf="@id/textTitleNavDistance"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <Button
+    <ImageButton
         android:id="@+id/imageButton2"
-        android:layout_width="70dp"
-        android:layout_height="70dp"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:background="@drawable/car_button"
+        android:contentDescription="@string/car_previous_dashboard"
+        android:padding="18dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/car_ic_previous"
         android:layout_marginStart="80dp"
-        android:background="@drawable/actions_go_previous_view_icon"
-        android:scaleType="centerCrop"
-        android:textAlignment="center"
         app:layout_constraintBottom_toBottomOf="@+id/textTitle"
-        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/textTitle"
-        app:srcCompat="@drawable/actions_go_previous_view_icon" />
+        app:layout_constraintStart_toStartOf="parent" />
 
-    <Button
+    <ImageButton
         android:id="@+id/imageButton3"
-        android:layout_width="70dp"
-        android:layout_height="70dp"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:background="@drawable/car_button"
+        android:contentDescription="@string/car_next_dashboard"
+        android:padding="18dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/car_ic_next"
         android:layout_marginEnd="80dp"
-        android:background="@drawable/actions_go_next_view_icon"
-        android:scaleType="centerCrop"
-        android:textAlignment="center"
         app:layout_constraintBottom_toBottomOf="@+id/textTitle"
-        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/textTitle"
-        app:srcCompat="@drawable/actions_go_next_view_icon" />
-
-
+        app:layout_constraintEnd_toEndOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

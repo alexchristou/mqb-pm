@@ -141,7 +141,10 @@ public class ReadingsViewFragment extends CarFragment {
     @Override
     public void onPause() {
         Log.i(TAG, "onDeactivate");
-        mStatsClient.unregisterListener(mCarStatsListener);
+        // Null when the screen is left before the service has connected.
+        if (mStatsClient != null) {
+            mStatsClient.unregisterListener(mCarStatsListener);
+        }
         getContext().unbindService(mServiceConnection);
         updateTimer.cancel();
         super.onPause();
@@ -155,6 +158,7 @@ public class ReadingsViewFragment extends CarFragment {
         mHandler = new Handler(Looper.getMainLooper());
         adapter = new HashMapAdapter();
         final ListView listView = rootView.findViewById(R.id.lvItems);
+        listView.setEmptyView(rootView.findViewById(R.id.lvEmpty));
         mHandler.post(new Runnable() {
             @Override
             public void run() {
@@ -162,19 +166,6 @@ public class ReadingsViewFragment extends CarFragment {
                 listView.setOnItemClickListener(listClickListener);
             }
         });
-
-        //todo: Finalize this.
-        HashMap<String, FieldSchema> schemaItem1 = new HashMap<>();
-        HashMap<String, Object> tempMap = new HashMap<>();
-        schemaItem1.put("No data received", new FieldSchema(0,"No data","",0,0,0));
-        tempMap.put("No Data", "0");
-        schemaItem1.put("No connection", new FieldSchema(0,"Test","V",0,0,0));
-        tempMap.put("No connection", "0.00");
-        schemaItem1.put("batteryVoltage3", new FieldSchema(0,"Test","V",0,0,0));
-        tempMap.put("batteryVoltage3", "0");
-        mSchema.putAll(schemaItem1);
-
-        mCarStatsListener.onNewMeasurements("DUPA", new Date(), tempMap);
 
         return rootView;
     }

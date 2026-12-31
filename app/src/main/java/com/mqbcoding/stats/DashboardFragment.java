@@ -10,7 +10,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
-import android.content.res.AssetManager;
 import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.graphics.LightingColorFilter;
@@ -31,7 +30,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -123,7 +121,7 @@ public class DashboardFragment extends CarFragment {
     private String googleMapsLocationStr = null;
     private GeocodeLocationService mGeocodingService;
 
-    private Button mBtnNext, mBtnPrev;
+    private View mBtnNext, mBtnPrev;
     private String mLabelClockL, mLabelClockC, mLabelClockR;
     private HashMap<String, FieldSchema> mSchema;
 
@@ -475,40 +473,7 @@ public class DashboardFragment extends CarFragment {
     }
 
     private void setupTypeface(String selectedFont) {
-        AssetManager assetsMgr = getContext().getAssets();
-        Typeface typeface = Typeface.createFromAsset(assetsMgr, "digital.ttf");
-        switch (selectedFont) {
-            case "segments":
-                typeface = Typeface.createFromAsset(assetsMgr, "digital.ttf");
-                break;
-            case "seat":
-                typeface = Typeface.createFromAsset(assetsMgr, "SEAT_MetaStyle_MonoDigit_Regular.ttf");
-                break;
-            case "audi":
-                typeface = Typeface.createFromAsset(assetsMgr, "AudiTypeDisplayHigh.ttf");
-                break;
-            case "vw":
-                typeface = Typeface.createFromAsset(assetsMgr, "VWTextCarUI-Regular.ttf");
-                break;
-            case "vw2":
-                typeface = Typeface.createFromAsset(assetsMgr, "VWThesis_MIB_Regular.ttf");
-                break;
-            case "frutiger":
-                typeface = Typeface.createFromAsset(assetsMgr, "Frutiger.otf");
-                break;
-            case "vw3":
-                typeface = Typeface.createFromAsset(assetsMgr, "VW_Digit_Reg.otf");
-                break;
-            case "skoda":
-                typeface = Typeface.createFromAsset(assetsMgr, "Skoda.ttf");
-                break;
-            case "larabie":
-                typeface = Typeface.createFromAsset(assetsMgr, "Larabie.ttf");
-                break;
-            case "ford":
-                typeface = Typeface.createFromAsset(assetsMgr, "UnitedSans.otf");
-                break;
-        }
+        Typeface typeface = CarLook.typeface(getContext(), selectedFont);
         //-------------------------------------------------------------
         //Give them all the right custom typeface
         //clocks
@@ -550,11 +515,28 @@ public class DashboardFragment extends CarFragment {
         this.selectedFont = selectedFont;
     }
 
+    /** With a single dashboard there is nowhere to go, so the arrows are left out. */
+    private void showArrows() {
+        int visibility = Dashboard2_On || Dashboard3_On || Dashboard4_On ? View.VISIBLE : View.INVISIBLE;
+        mBtnNext.setVisibility(visibility);
+        mBtnPrev.setVisibility(visibility);
+    }
+
     private void onPreferencesChangeHandler() {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(getContext());
         ambientOn = sharedPreferences.getBoolean("ambientActive", false);  //true = use ambient colors, false = don't use.
         accurateOn = sharedPreferences.getBoolean("accurateActive", false);  //true = be accurate. false = have 2000ms of animation time
         proximityOn = sharedPreferences.getBoolean("proximityActive", false);  //true = be accurate. false = have 2000ms of animation time
+        Dashboard2_On = sharedPreferences.getBoolean("d2_active", false);
+        Dashboard3_On = sharedPreferences.getBoolean("d3_active", false);
+        Dashboard4_On = sharedPreferences.getBoolean("d4_active", false);
+        // There is no fifth dashboard to show yet, whatever d5_active says.
+        Dashboard5_On = false;
+        // A dashboard that was just switched off on the phone would otherwise stay, without arrows.
+        if ((dashboardNum == 2 && !Dashboard2_On) || (dashboardNum == 3 && !Dashboard3_On)
+                || (dashboardNum == 4 && !Dashboard4_On)) {
+            dashboardNum = 1;
+        }
         if (accurateOn) {
             updateSpeed = 1;
         } else {
@@ -562,8 +544,7 @@ public class DashboardFragment extends CarFragment {
         }
 
         if (!proximityOn) {
-            mBtnNext.setVisibility(View.VISIBLE);
-            mBtnPrev.setVisibility(View.VISIBLE);
+            showArrows();
             mtextTitleMain.setVisibility(View.VISIBLE);
         }
 
@@ -992,12 +973,6 @@ public class DashboardFragment extends CarFragment {
         turnRaysEnabled(raysOn);
         turnMinMaxTextViewsEnabled(maxOn);
         turnMinMaxMarksEnabled(maxMarksOn);
-        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(getContext());
-        Dashboard2_On = sharedPreferences.getBoolean("d2_active", false);  //Enabled dasboard2.
-        Dashboard3_On = sharedPreferences.getBoolean("d3_active", false);  //Enabled dasboard3
-        Dashboard4_On = sharedPreferences.getBoolean("d4_active", false);  //Enabled dasboard4
-        //Dashboard5_On = sharedPreferences.getBoolean("d5_active", false);  //Enabled dasboard5
-        Dashboard5_On = false;
     }
 
     private final GeocodeLocationService.IGeocodeResult geocodeResultListener = new GeocodeLocationService.IGeocodeResult() {
@@ -1092,7 +1067,10 @@ public class DashboardFragment extends CarFragment {
         Log.i(TAG, "onDeactivate");
         updateTimer.cancel();
 
-        mStatsClient.unregisterListener(mCarStatsListener);
+        // Null when the screen is left before the service has connected.
+        if (mStatsClient != null) {
+            mStatsClient.unregisterListener(mCarStatsListener);
+        }
         getContext().unbindService(mVexServiceConnection);
         if (useGoogleGeocoding) {
             getContext().unbindService(mGeocodingServiceConnection);
@@ -2398,8 +2376,7 @@ public class DashboardFragment extends CarFragment {
             mTitleClockLeft.setText(mLabelClockL);
             mTitleClockCenter.setText(mLabelClockC);
             mTitleClockRight.setText(mLabelClockR);
-            mBtnNext.setVisibility(View.VISIBLE);
-            mBtnPrev.setVisibility(View.VISIBLE);
+            showArrows();
             mtextTitleMain.setVisibility(View.VISIBLE);
             // mtextTitleMain.setTextColor(Color.WHITE);
             mTitleConsumptionRight.setVisibility(View.VISIBLE);
@@ -2416,8 +2393,7 @@ public class DashboardFragment extends CarFragment {
             mTitleClockLeft.setText("");
             mTitleClockCenter.setText("");
             mTitleClockRight.setText("");
-            mBtnNext.setVisibility(View.VISIBLE);
-            mBtnPrev.setVisibility(View.VISIBLE);
+            showArrows();
             mtextTitleMain.setVisibility(View.VISIBLE);
             //mtextTitleMain.setTextColor(Color.WHITE);
             mTitleConsumptionRight.setVisibility(View.INVISIBLE);

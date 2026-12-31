@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain drawables: the car screens have no Material theme. The inset keeps the touch area larger than the picture. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true"><inset android:drawable="@drawable/car_button_pressed" android:inset="6dp" /></item>
+    <item android:state_focused="true"><inset android:drawable="@drawable/car_button_pressed" android:inset="6dp" /></item>
+    <item><inset android:drawable="@drawable/car_button_normal" android:inset="6dp" /></item>
+</selector>

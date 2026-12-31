@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <com.mqbcoding.stats.CarPreviewPreference
+        android:key="ui_preview"
+        android:persistent="false"
+        android:selectable="false"
+        app:dashboard="2" />
+    <SwitchPreferenceCompat
+        android:key="d2_active"
+        android:defaultValue="false"
+        android:title="@string/ui_show_in_car"
+        android:summaryOn="@string/ui_show_in_car_on"
+        android:summaryOff="@string/ui_show_in_car_off" />
+    <PreferenceCategory android:title="@string/ui_group_name">
+        <EditTextPreference
+            android:key="performanceTitle2"
+            android:title="@string/ui_name_title"
+            android:defaultValue="Performance monitor 2"
+            android:icon="@drawable/ui_slot_title"
+            android:dependency="d2_active" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_gauges">
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="selectedClockLeft2"
+            android:title="@string/pref_leftclock"
+            android:entries="@array/ClockDataElementsEntries"
+            android:entryValues="@array/ClockDataElementsValues"
+            android:icon="@drawable/ui_slot_clock_left"
+            android:dependency="d2_active"
+            app:pickerStyle="carData"
+            app:unsetValue="exlap-batteryVoltage" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="selectedClockCenter2"
+            android:title="@string/pref_centerclock"
+            android:entries="@array/ClockDataElementsEntries"
+            android:entryValues="@array/ClockDataElementsValues"
+            android:icon="@drawable/ui_slot_clock_center"
+            android:dependency="d2_active"
+            app:pickerStyle="carData"
+            app:unsetValue="exlap-oilTemperature" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="selectedClockRight2"
+            android:title="@string/pref_rightclock"
+            android:entries="@array/ClockDataElementsEntries"
+            android:entryValues="@array/ClockDataElementsValues"
+            android:icon="@drawable/ui_slot_clock_right"
+            android:dependency="d2_active"
+            app:pickerStyle="carData"
+            app:unsetValue="exlap-engineSpeed" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_values">
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="selectedView1_2"
+            android:defaultValue="1"
+            android:title="@string/ui_value_1"
+            android:entries="@array/TextDataElementsEntries"
+            android:entryValues="@array/TextDataElementsValues"
+            android:icon="@drawable/ui_slot_view1"
+            android:dependency="d2_active"
+            app:pickerStyle="carData"
+            app:unsetValue="none" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="selectedView2_2"
+            android:defaultValue="1"
+            android:title="@string/ui_value_2"
+            android:entries="@array/TextDataElementsEntries"
+            android:entryValues="@array/TextDataElementsValues"
+            android:icon="@drawable/ui_slot_view2"
+            android:dependency="d2_active"
+            app:pickerStyle="carData"
+            app:unsetValue="none" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="selectedView3_2"
+            android:defaultValue="1"
+            android:title="@string/ui_value_3"
+            android:entries="@array/TextDataElementsEntries"
+            android:entryValues="@array/TextDataElementsValues"
+            android:icon="@drawable/ui_slot_view3"
+            android:dependency="d2_active"
+            app:pickerStyle="carData"
+            app:unsetValue="none" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="selectedView4_2"
+            android:defaultValue="1"
+            android:title="@string/ui_value_4"
+            android:entries="@array/TextDataElementsEntries"
+            android:entryValues="@array/TextDataElementsValues"
+            android:icon="@drawable/ui_slot_view4"
+            android:dependency="d2_active"
+            app:pickerStyle="carData"
+            app:unsetValue="none" />
+    </PreferenceCategory>
+</PreferenceScreen>

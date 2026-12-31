@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="ChoicePreference">
+        <!-- How the choices are shown in the sheet -->
+        <attr name="pickerStyle" format="enum">
+            <enum name="list" value="0" />
+            <enum name="images" value="1" />
+            <enum name="fonts" value="2" />
+            <enum name="carData" value="3" />
+        </attr>
+        <attr name="pickerImages" format="reference" />
+        <!-- What the car screen uses while nothing is stored. Shown, never saved. -->
+        <attr name="unsetValue" format="string" />
+    </declare-styleable>
+    <declare-styleable name="NumberPreference">
+        <attr name="numberUnit" format="string" />
+        <attr name="numberMin" format="integer" />
+        <attr name="numberMax" format="integer" />
+    </declare-styleable>
+    <declare-styleable name="UnitPreference">
+        <attr name="unitWhenTrue" format="string" />
+        <attr name="unitWhenFalse" format="string" />
+    </declare-styleable>
+    <declare-styleable name="CarPreviewPreference">
+        <attr name="dashboard" format="integer" />
+    </declare-styleable>
+</resources>

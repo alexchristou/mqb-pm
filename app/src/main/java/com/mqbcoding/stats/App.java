@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.preference.PreferenceManager;
+import androidx.preference.PreferenceManager;
 import android.util.Log;
 
 import com.google.api.client.googleapis.extensions.android.gms.auth.GoogleAccountCredential;
@@ -50,7 +50,10 @@ public class App extends Application {
          */
         Logger.getLogger("com.google.api.client").setLevel(Level.OFF);
 
-        PreferenceManager.setDefaultValues(this, R.xml.settings, false);
+        // The car screens rely on some of these. Values that are already stored are left alone.
+        for (SettingsScreen screen : SettingsScreen.values()) {
+            PreferenceManager.setDefaultValues(this, screen.xml, true);
+        }
 
         // Google Accounts
         mCredential =

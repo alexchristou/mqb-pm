@@ -1,6 +1,5 @@
 package com.mqbcoding.stats;
 
-import android.app.AlertDialog;
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.content.Context;
@@ -8,17 +7,21 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
-import android.preference.ListPreference;
-import android.preference.Preference;
-import android.preference.PreferenceFragment;
-import android.preference.PreferenceManager;
-import android.preference.SwitchPreference;
-import androidx.annotation.Nullable;
 import android.util.Log;
-import android.widget.ArrayAdapter;
+import android.view.View;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+import androidx.fragment.app.DialogFragment;
+import androidx.preference.EditTextPreference;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.SwitchPreferenceCompat;
+
 import com.github.martoreto.aauto.vex.CarStatsClient;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.io.IOException;
@@ -26,219 +29,263 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class SettingsFragment extends PreferenceFragment {
-    private static final String TAG = "PreferenceFragment";
+/** Shows one {@link SettingsScreen}. */
+public class SettingsFragment extends PreferenceFragmentCompat
+        implements SharedPreferences.OnSharedPreferenceChangeListener {
+    private static final String TAG = "SettingsFragment";
+    private static final String ARG_SCREEN = "screen";
 
-    private static Preference.OnPreferenceChangeListener sBindPreferenceSummaryToValueListener = new Preference.OnPreferenceChangeListener() {
-        @Override
-        public boolean onPreferenceChange(Preference preference, Object value) {
-            Log.d(TAG, "Pereference change: " + preference.getKey());
-
-            String stringValue = value == null ? "" : value.toString();
-
-            if (preference instanceof ListPreference) {
-                ListPreference listPreference = (ListPreference) preference;
-                int index = listPreference.findIndexOfValue(stringValue);
-                preference.setSummary(
-                        index >= 0
-                                ? listPreference.getEntries()[index]
-                                : null);
-            } if (preference instanceof TemperaturePreference) {
-                return true;
-            } else {
-                preference.setSummary(stringValue);
-            }
-            return true;
-        }
-    };
-
-    private static void bindPreferenceSummaryToValue(Preference preference) {
-        preference.setOnPreferenceChangeListener(sBindPreferenceSummaryToValueListener);
-        sBindPreferenceSummaryToValueListener.onPreferenceChange(preference,
-                PreferenceManager
-                        .getDefaultSharedPreferences(preference.getContext())
-                        .getAll().get(preference.getKey()));
+    static SettingsFragment newInstance(SettingsScreen screen) {
+        SettingsFragment fragment = new SettingsFragment();
+        Bundle args = new Bundle();
+        args.putString(ARG_SCREEN, screen.name());
+        fragment.setArguments(args);
+        return fragment;
     }
 
-    private SharedPreferences.OnSharedPreferenceChangeListener sharedPrefChangeListener =
-            new SharedPreferences.OnSharedPreferenceChangeListener() {
-        @Override
-        public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-            if (SettingsActivity.PREF_LOCATION.equals(key)) {
-                SwitchPreference useGeocoding = (SwitchPreference) findPreference(SettingsActivity.PREF_LOCATION);
-                useGeocoding.setChecked(sharedPreferences.getBoolean(SettingsActivity.PREF_LOCATION, false));
+    @Override
+    public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
+        setPreferencesFromResource(SettingsScreen.valueOf(requireArguments().getString(ARG_SCREEN)).xml, rootKey);
+
+        onClick("ui_notification_access", () -> activity().openNotificationAccess());
+        onClick("ui_open_upload", () -> activity().showScreen(SettingsScreen.UPLOAD));
+        onClick("accountName", () -> activity().chooseAccount());
+        onClick("bigqueryReuploadAll", () -> reupload(true, R.string.bigquery_reupload_all_failed));
+        onClick("bigqueryReuploadLast", () -> reupload(false, R.string.pref_bigquery_reupload_last_failed));
+        onClick("kickUploads", this::kickUploads);
+        onClick("cancelUploads", () -> {
+            jobScheduler().cancelAll();
+            toast(R.string.cancel_uploads_done);
+        });
+        onClick(SettingsActivity.PREF_LOCATION, () -> activity().checkLocationPermissions());
+        onClick("listProviders", this::listProviders);
+
+        for (String key : new String[]{"performanceTitle1", "performanceTitle2", "performanceTitle3",
+                "bigqueryProjectId", "bigqueryDataset", "bigqueryTable"}) {
+            EditTextPreference text = findPreference(key);
+            if (text != null) {
+                text.setSummaryProvider(p -> isEmpty(text.getText()) ? getString(R.string.ui_empty_value) : text.getText());
             }
         }
-    };
+
+        NavigationCardPreference card = findPreference("ui_navigation_card");
+        if (card != null) {
+            card.setActions(() -> activity().openNotificationAccess(), () -> {
+                activity().dismissNavigationCard();
+                card.setVisible(false);
+            });
+        }
+        CarPreviewPreference preview = findPreference("ui_preview");
+        if (preview != null && findPreference("selectedTheme") == null) {
+            preview.setGaugeListener(key -> {
+                Preference gauge = findPreference(key);
+                if (gauge != null && gauge.isEnabled()) {
+                    onDisplayPreferenceDialog(gauge);
+                }
+            });
+        }
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        setDivider(null);
+        getListView().addItemDecoration(new RowShapes(getPreferenceScreen()));
+        getListView().setClipToPadding(false);
+        int space = Math.round(16 * getResources().getDisplayMetrics().density);
+        getListView().setPadding(0, space / 2, 0, space);
+        getListView().setVerticalScrollBarEnabled(false);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        preferences().registerOnSharedPreferenceChangeListener(this);
+        refresh();
+    }
+
+    @Override
+    public void onPause() {
+        preferences().unregisterOnSharedPreferenceChangeListener(this);
+        super.onPause();
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && isResumed()) {
+            refresh();
+        }
+    }
+
+    @Override
+    public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, @Nullable String key) {
+        if (key == null) {
+            return;
+        }
+        // The activity can turn these off again, for example when a permission is refused.
+        if (key.equals(SettingsActivity.PREF_LOCATION) || key.equals(LogUploadService.PREF_BIGQUERY_ENABLED)) {
+            SwitchPreferenceCompat toggle = findPreference(key);
+            if (toggle != null) {
+                toggle.setChecked(sharedPreferences.getBoolean(key, false));
+            }
+        }
+        refresh();
+    }
+
+    @Override
+    public void onDisplayPreferenceDialog(@NonNull Preference preference) {
+        if (getChildFragmentManager().isStateSaved()
+                || getChildFragmentManager().findFragmentByTag(ChoiceSheet.TAG) != null
+                || getChildFragmentManager().findFragmentByTag(TextSettingDialog.TAG) != null) {
+            return;
+        }
+        DialogFragment dialog;
+        String tag;
+        if (preference instanceof ChoicePreference) {
+            dialog = ChoiceSheet.newInstance(preference.getKey());
+            tag = ChoiceSheet.TAG;
+        } else if (preference instanceof EditTextPreference) {
+            dialog = TextSettingDialog.newInstance(preference.getKey());
+            tag = TextSettingDialog.TAG;
+        } else {
+            super.onDisplayPreferenceDialog(preference);
+            return;
+        }
+        dialog.show(getChildFragmentManager(), tag);
+    }
+
+    /** Brings everything that depends on other settings or on the system up to date. */
+    private void refresh() {
+        CarPreviewPreference preview = findPreference("ui_preview");
+        if (preview != null) {
+            preview.refresh();
+        }
+        boolean turnsOn = activity().isNotificationServiceEnabled();
+        Preference card = findPreference("ui_navigation_card");
+        if (card != null) {
+            card.setVisible(!turnsOn && !activity().isNavigationCardDismissed());
+        }
+        Preference turns = findPreference("ui_notification_access");
+        if (turns != null) {
+            turns.setSummary(turnsOn ? R.string.ui_turns_row_on : R.string.ui_turns_row_off);
+        }
+        Preference account = findPreference("accountName");
+        if (account != null) {
+            String name = preferences().getString("accountName", null);
+            account.setSummary(isEmpty(name) ? getString(R.string.ui_empty_value) : name);
+        }
+        SwitchPreferenceCompat upload = findPreference(LogUploadService.PREF_BIGQUERY_ENABLED);
+        if (upload != null) {
+            boolean logging = preferences().getBoolean(CarStatsLogger.PREF_ENABLED, true);
+            upload.setEnabled(logging);
+            upload.setSummary(logging ? null : getString(R.string.ui_logging_needed));
+        }
+        Preference logger = findPreference(CarStatsLogger.PREF_ENABLED);
+        if (logger != null) {
+            try {
+                logger.setSummary(getString(R.string.pref_stats_logging_summary,
+                        CarStatsLogger.getLogsDir(requireContext())));
+                logger.setEnabled(true);
+            } catch (IOException e) {
+                logger.setSummary(getString(R.string.pref_stats_logging_not_available, e.toString()));
+                logger.setEnabled(false);
+            }
+        }
+    }
+
+    private void reupload(boolean all, @StringRes int failed) {
+        try {
+            List<File> files = findLogs();
+            if (files.isEmpty()) {
+                toast(R.string.reupload_last_nothing_to_do);
+                return;
+            }
+            for (File file : all ? files : files.subList(files.size() - 1, files.size())) {
+                LogUploadService.schedule(requireContext(), file);
+            }
+            toast(R.string.bigquery_reupload_ok);
+        } catch (Exception e) {
+            Log.w(TAG, "Re-upload error", e);
+            toast(failed);
+        }
+    }
 
     private List<File> findLogs() throws IOException {
-        File logDir = CarStatsLogger.getLogsDir(getActivity());
         List<File> files = new ArrayList<>();
-        for (File f: logDir.listFiles()) {
-            if (f.getName().endsWith(".log.gz")) {
-                files.add(f);
+        File[] all = CarStatsLogger.getLogsDir(requireContext()).listFiles();
+        if (all != null) {
+            for (File file : all) {
+                if (file.getName().endsWith(".log.gz")) {
+                    files.add(file);
+                }
             }
         }
         Collections.sort(files);
         return files;
     }
 
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-
-
-        addPreferencesFromResource(R.xml.settings);
-
-        findPreference("accountName").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-            @Override
-            public boolean onPreferenceClick(Preference preference) {
-                SettingsActivity activity = (SettingsActivity) getActivity();
-                activity.chooseAccount();
-                return true;
-            }
-        });
-
-        findPreference("bigqueryReuploadAll").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-            @Override
-            public boolean onPreferenceClick(Preference preference) {
-                try {
-                    List<File> files = findLogs();
-                    if (files.isEmpty()) {
-                        Toast.makeText(getActivity(), R.string.reupload_last_nothing_to_do,
-                                Toast.LENGTH_SHORT).show();
-                    } else {
-                        for (File f: files) {
-                            LogUploadService.schedule(getActivity(), f);
-                        }
-                        Toast.makeText(getActivity(), R.string.bigquery_reupload_ok,
-                                Toast.LENGTH_SHORT).show();
-                    }
-                } catch (Exception e) {
-                    Log.w(TAG, "Re-upload error", e);
-                    Toast.makeText(getActivity(), R.string.bigquery_reupload_all_failed,
-                            Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
-        findPreference("bigqueryReuploadLast").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-            @Override
-            public boolean onPreferenceClick(Preference preference) {
-                try {
-                    List<File> files = findLogs();
-                    if (files.isEmpty()) {
-                        Toast.makeText(getActivity(), R.string.reupload_last_nothing_to_do,
-                                Toast.LENGTH_SHORT).show();
-                    } else {
-                        LogUploadService.schedule(getActivity(), files.get(files.size() - 1));
-                        Toast.makeText(getActivity(), R.string.bigquery_reupload_ok,
-                                Toast.LENGTH_SHORT).show();
-                    }
-                } catch (Exception e) {
-                    Log.w(TAG, "Re-upload error", e);
-                    Toast.makeText(getActivity(), R.string.pref_bigquery_reupload_last_failed,
-                            Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
-
-        findPreference("kickUploads").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-            @Override
-            public boolean onPreferenceClick(Preference preference) {
-                JobScheduler scheduler = (JobScheduler) getActivity().getSystemService(Context.JOB_SCHEDULER_SERVICE);
-                assert scheduler != null;
-                List<JobInfo> jobs = scheduler.getAllPendingJobs();
-                if (jobs.isEmpty()) {
-                    Toast.makeText(getActivity(), R.string.kick_uploads_nothing_to_do,
-                            Toast.LENGTH_SHORT).show();
-                } else {
-                    for (JobInfo job : jobs) {
-                        JobInfo newJob = new JobInfo.Builder(job.getId(), job.getService())
-                                .setPersisted(job.isPersisted())
-                                .setExtras(job.getExtras())
-                                .setRequiredNetworkType(job.getNetworkType())
-                                .setOverrideDeadline(1)
-                                .build();
-                        scheduler.schedule(newJob);
-                    }
-                    Toast.makeText(getActivity(), R.string.kick_uploads_done,
-                            Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
-
-        findPreference("cancelUploads").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-            @Override
-            public boolean onPreferenceClick(Preference preference) {
-                JobScheduler scheduler = (JobScheduler) getActivity().getSystemService(Context.JOB_SCHEDULER_SERVICE);
-                assert scheduler != null;
-                scheduler.cancelAll();
-                Toast.makeText(getActivity(), R.string.cancel_uploads_done,
-                        Toast.LENGTH_SHORT).show();
-                return true;
-            }
-        });
-
-        findPreference(SettingsActivity.PREF_LOCATION).setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-            @Override
-            public boolean onPreferenceClick(Preference preference) {
-                SettingsActivity activity = (SettingsActivity) getActivity();
-                activity.checkLocationPermissions();
-                return true;
-            }
-        });
-
-        findPreference("listProviders").setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
-            @Override
-            public boolean onPreferenceClick(Preference preference) {
-                AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
-                builder.setTitle(R.string.pref_providers);
-                ArrayAdapter<CharSequence> adapter = new ArrayAdapter<>(getActivity(),
-                        android.R.layout.simple_list_item_1);
-                PackageManager pm = getActivity().getPackageManager();
-                for (ResolveInfo i: CarStatsClient.getProviderInfos(getActivity())) {
-                    adapter.add(i.serviceInfo.loadLabel(pm));
-                }
-                builder.setAdapter(adapter, null);
-                builder.setPositiveButton(android.R.string.ok, null);
-                builder.show();
-                return true;
-            }
-        });
-        PreferenceManager.getDefaultSharedPreferences(getActivity()).registerOnSharedPreferenceChangeListener(sharedPrefChangeListener);
+    private void kickUploads() {
+        List<JobInfo> jobs = jobScheduler().getAllPendingJobs();
+        if (jobs.isEmpty()) {
+            toast(R.string.kick_uploads_nothing_to_do);
+            return;
+        }
+        for (JobInfo job : jobs) {
+            jobScheduler().schedule(new JobInfo.Builder(job.getId(), job.getService())
+                    .setPersisted(job.isPersisted())
+                    .setExtras(job.getExtras())
+                    .setRequiredNetworkType(job.getNetworkType())
+                    .setOverrideDeadline(1)
+                    .build());
+        }
+        toast(R.string.kick_uploads_done);
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-
-        bindPreferenceSummaryToValue(findPreference("accountName"));
-        bindPreferenceSummaryToValue(findPreference("bigqueryProjectId"));
-        bindPreferenceSummaryToValue(findPreference("bigqueryDataset"));
-        bindPreferenceSummaryToValue(findPreference("bigqueryTable"));
-        bindPreferenceSummaryToValue(findPreference("oilTempThreshold"));
-        bindPreferenceSummaryToValue(findPreference("fueltanksize"));
-        bindPreferenceSummaryToValue(findPreference("performanceTitle1"));
-        bindPreferenceSummaryToValue(findPreference("performanceTitle2"));
-        bindPreferenceSummaryToValue(findPreference("performanceTitle3"));
-        bindPreferenceSummaryToValue(findPreference("engineSpeedSoundUpToGear"));
-        bindPreferenceSummaryToValue(findPreference("engineSpeedESInform"));
-        bindPreferenceSummaryToValue(findPreference("engineSpeedESHint"));
-        bindPreferenceSummaryToValue(findPreference("engineSpeedESWarn"));
-
-        Preference statsLoggerPref = findPreference(CarStatsLogger.PREF_ENABLED);
-        try {
-            statsLoggerPref.setSummary(
-                    getString(R.string.pref_stats_logging_summary, CarStatsLogger.getLogsDir(getActivity())));
-            statsLoggerPref.setEnabled(true);
-        } catch (IOException e) {
-            statsLoggerPref.setSummary(
-                    getString(R.string.pref_stats_logging_not_available, e.toString()));
-            statsLoggerPref.setEnabled(false);
+    private void listProviders() {
+        PackageManager packages = requireContext().getPackageManager();
+        List<CharSequence> names = new ArrayList<>();
+        for (ResolveInfo info : CarStatsClient.getProviderInfos(requireContext())) {
+            names.add(info.serviceInfo.loadLabel(packages));
         }
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.pref_providers)
+                .setPositiveButton(android.R.string.ok, null);
+        if (names.isEmpty()) {
+            dialog.setMessage(R.string.ui_no_providers);
+        } else {
+            dialog.setItems(names.toArray(new CharSequence[0]), null);
+        }
+        dialog.show();
+    }
+
+    private void onClick(String key, Runnable action) {
+        Preference preference = findPreference(key);
+        if (preference != null) {
+            preference.setOnPreferenceClickListener(p -> {
+                action.run();
+                return true;
+            });
+        }
+    }
+
+    private SettingsActivity activity() {
+        return (SettingsActivity) requireActivity();
+    }
+
+    private SharedPreferences preferences() {
+        return getPreferenceManager().getSharedPreferences();
+    }
+
+    private JobScheduler jobScheduler() {
+        return (JobScheduler) requireContext().getSystemService(Context.JOB_SCHEDULER_SERVICE);
+    }
+
+    private void toast(@StringRes int text) {
+        Toast.makeText(requireContext(), text, Toast.LENGTH_SHORT).show();
+    }
+
+    private static boolean isEmpty(String text) {
+        return text == null || text.isEmpty();
     }
 }

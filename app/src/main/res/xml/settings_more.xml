@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="@string/ui_group_units">
+        <com.mqbcoding.stats.UnitPreference
+            android:key="selectTemperatureUnit"
+            android:defaultValue="true"
+            android:title="@string/pref_temperatureunit"
+            app:unitWhenTrue="@string/unit_c"
+            app:unitWhenFalse="@string/unit_f" />
+        <com.mqbcoding.stats.UnitPreference
+            android:key="selectPressureUnit"
+            android:defaultValue="true"
+            android:title="@string/pref_pressureunit"
+            app:unitWhenTrue="@string/unit_bar"
+            app:unitWhenFalse="@string/unit_psi" />
+        <com.mqbcoding.stats.NumberPreference
+            android:key="fueltanksize"
+            android:defaultValue="50"
+            android:title="@string/pref_fuel_tank_size"
+            app:numberUnit="@string/ui_unit_litres"
+            app:numberMin="1"
+            app:numberMax="200" />
+        <SwitchPreferenceCompat
+            android:key="omitEmptyEntries"
+            android:defaultValue="true"
+            android:title="@string/pref_omit_empty_readings_title"
+            android:summaryOn="@string/pref_omit_empty_readings_summary"
+            android:summaryOff="@string/pref_omit_empty_readings_summary_off" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_navigation">
+        <Preference
+            android:key="ui_notification_access"
+            android:persistent="false"
+            android:title="@string/ui_turns_row"
+            android:widgetLayout="@layout/pref_widget_chevron" />
+        <SwitchPreferenceCompat
+            android:key="showStreetNameInTitle"
+            android:defaultValue="true"
+            android:title="@string/pref_location_showstreet_title"
+            android:summaryOn="@string/pref_location_showstreet_summary_on"
+            android:summaryOff="@string/pref_location_showstreet_summary_off" />
+        <SwitchPreferenceCompat
+            android:key="useGoogleGeocoding"
+            android:defaultValue="false"
+            android:title="@string/pref_location_use_geocoding_title"
+            android:summary="@string/pref_location_use_geocoding_summary"
+            android:dependency="showStreetNameInTitle" />
+        <SwitchPreferenceCompat
+            android:key="forceGoogleGeocoding"
+            android:defaultValue="false"
+            android:title="@string/pref_location_force_geocoding_title"
+            android:summaryOn="@string/pref_location_force_geocoding_summary_on"
+            android:summaryOff="@string/pref_location_force_geocoding_summary_off"
+            android:dependency="useGoogleGeocoding" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="locationSourceData"
+            android:defaultValue="Google Maps"
+            android:title="@string/pref_location_DataSource"
+            android:entries="@array/LocationDataSource"
+            android:entryValues="@array/LocationValueSource"
+            app:pickerStyle="list"
+            app:unsetValue="Geocoding" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/pref_providers_category_title">
+        <Preference
+            android:key="listProviders"
+            android:persistent="false"
+            android:title="@string/pref_list_providers_title"
+            android:widgetLayout="@layout/pref_widget_chevron" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/pref_logging_category_title">
+        <SwitchPreferenceCompat
+            android:key="statsLoggingActive"
+            android:defaultValue="true"
+            android:title="@string/pref_stats_logging_title" />
+        <Preference
+            android:key="ui_open_upload"
+            android:persistent="false"
+            android:title="@string/ui_advanced_upload"
+            android:summary="@string/ui_advanced_upload_summary"
+            android:widgetLayout="@layout/pref_widget_chevron" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_about">
+        <Preference
+            android:key="ui_version"
+            android:persistent="false"
+            android:selectable="false"
+            android:title="@string/ui_version"
+            android:summary="@string/app_version" />
+    </PreferenceCategory>
+</PreferenceScreen>

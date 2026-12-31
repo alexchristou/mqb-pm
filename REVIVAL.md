@@ -1,4 +1,4 @@
-# Reviving Performance Monitor (0.89.0)
+# Reviving Performance Monitor (0.90.0)
 
 ## Why it stopped working
 
@@ -29,13 +29,28 @@ fits a free-form gauge dashboard.
 ## What changed
 
 - Build: Gradle 9.8.1, Android Gradle plugin 9.5.3, AndroidX, target 35, minimum Android 6.
-- `aauto-sdk` and `ImageListPreference` are kept in the tree, because their old sources are gone.
-  See `app/libs/README.md` before sharing this repository.
+- `aauto-sdk` is kept in the tree, because its old source is gone. See `app/libs/README.md` before sharing this repository.
 - Icons are looked up in the package that owns the resources. A missing icon stays empty.
 - Exported flags, visibility of other apps, foreground service type, notification permission.
 - Logs moved from `/CarLogs` to `Android/data/com.mqbcoding.stats/files/CarLogs`. Uninstalling the
   app deletes them.
 - Unchanged: application ID, Android Auto categories, and the contract with the VAG service.
+
+### Look and feel (0.90.0)
+
+- Phone: Material 3 settings with four tabs, one tab per dashboard, light and dark mode, sheets with
+  pictures, font samples and search. `SettingsScreen` lists every page.
+- Car: larger buttons in the colour of the chosen theme. Arrows only show when there is more than one
+  dashboard. The gauges are where they were in 0.89.0. The newer ConstraintLayout needed the left one
+  anchored to the top of its parent for that.
+- Leaving a screen before the data service has connected no longer crashes.
+- Unchanged: gauge faces, themes, backgrounds, fonts, telemetry, and every stored setting.
+  `SettingsKeptTest` compares them with the list from 0.89.0.
+- Material components are for the phone only. The car SDK hosts its screens without an activity, so
+  they use plain views. `CarHostTest` runs them in a similar host.
+- The Service page was never finished in the original app. Its switch is kept, with a note saying so.
+- Known and left alone: the last RPM alert is saved as `engineSpeedESWarn` but read as
+  `engineSpeedESWarm` in `EngineSpeedMonitor.kt`, so changing it has no effect.
 
 ## Build
 
@@ -49,6 +64,8 @@ Result: `app/build/outputs/apk/release/app-release.apk`
 Signing is read from `../signing/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`,
 `keyPassword`), or from the file given with `-PsigningProperties=…`. Without it the APK is unsigned.
 **Back up the signing folder.** Android only accepts an update signed with the same key.
+
+`./gradlew :app:testDebugUnitTest` checks the settings and draws every screen to `app/build/screens`.
 
 `./gradlew :app:lintRelease` stops on three findings that were already in the original code: one
 indentation, one stray comment in `rounded_corner.xml`, and a receiver that is only enabled on
@@ -94,8 +111,8 @@ check, so a pass there does not prove that a car will list the app.
 3. When done, type `quit`, run `adb forward --remove tcp:5277`, and stop the server in the same
    phone menu.
 
-In the console, `tap` coordinates were scaled up by a third on this Mac: to hit a point in a
-screenshot, multiply its x and y by 0.75. `screenshot file.png` saves the screen.
+In the console, `screenshot file.png` saves the screen and `tap x y` clicks. The tap scale has
+differed between runs (1 or 0.75 of the screenshot's coordinates), so try one tap and look first.
 
 ## Troubleshooting
 

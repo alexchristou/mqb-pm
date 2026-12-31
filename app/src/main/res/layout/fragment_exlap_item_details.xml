@@ -196,6 +196,8 @@
         style="@style/CarBody1"
         android:layout_width="match_parent"
         android:layout_height="80dp"
+        android:background="@drawable/car_button"
+        android:textColor="@android:color/white"
         android:text="@string/item_details_go_back"
         app:layout_constraintBottom_toBottomOf="parent" />
 

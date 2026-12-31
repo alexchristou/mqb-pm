@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="@string/notification_oil_title">
+        <SwitchPreferenceCompat
+            android:key="oilTempMonitoringActive"
+            android:defaultValue="true"
+            android:title="@string/pref_oil_temp_monitoring_title"
+            android:summary="@string/pref_oil_temp_monitoring_summary" />
+        <com.mqbcoding.stats.NumberPreference
+            android:key="oilTempThreshold"
+            android:defaultValue="70"
+            android:title="@string/pref_oil_temp_threshold_title"
+            android:dependency="oilTempMonitoringActive"
+            app:numberUnit="@string/unit_c"
+            app:numberMin="20"
+            app:numberMax="150" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_steering">
+        <SwitchPreferenceCompat
+            android:key="wheelStateMonitoringActive"
+            android:defaultValue="false"
+            android:title="@string/pref_wheel_state_monitoring_title"
+            android:summary="@string/pref_wheel_state_monitoring_summary" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_shift">
+        <SwitchPreferenceCompat
+            android:key="engineSpeedMonitoringActive"
+            android:defaultValue="true"
+            android:title="@string/pref_enginespeed_monitor" />
+        <com.mqbcoding.stats.NumberPreference
+            android:key="engineSpeedESInform"
+            android:defaultValue="5500"
+            android:title="@string/ui_shift_first"
+            android:dependency="engineSpeedMonitoringActive"
+            app:numberUnit="@string/ui_unit_rpm"
+            app:numberMin="500"
+            app:numberMax="12000" />
+        <com.mqbcoding.stats.NumberPreference
+            android:key="engineSpeedESHint"
+            android:defaultValue="5900"
+            android:title="@string/ui_shift_second"
+            android:dependency="engineSpeedMonitoringActive"
+            app:numberUnit="@string/ui_unit_rpm"
+            app:numberMin="500"
+            app:numberMax="12000" />
+        <com.mqbcoding.stats.NumberPreference
+            android:key="engineSpeedESWarn"
+            android:defaultValue="6300"
+            android:title="@string/ui_shift_last"
+            android:dependency="engineSpeedMonitoringActive"
+            app:numberUnit="@string/ui_unit_rpm"
+            app:numberMin="500"
+            app:numberMax="12000" />
+        <SwitchPreferenceCompat
+            android:key="engineSpeedSoundActive"
+            android:defaultValue="true"
+            android:title="@string/pref_enginespeed_play_sound"
+            android:summary="@string/pref_enginespeed_play_sound_summary"
+            android:dependency="engineSpeedMonitoringActive" />
+        <com.mqbcoding.stats.NumberPreference
+            android:key="engineSpeedSoundUpToGear"
+            android:defaultValue="4"
+            android:title="@string/pref_enginespeed_play_sound_upto"
+            android:dependency="engineSpeedSoundActive"
+            app:numberMin="1"
+            app:numberMax="8" />
+    </PreferenceCategory>
+</PreferenceScreen>

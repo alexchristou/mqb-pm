@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phone screens only. Used where the phone has no wallpaper colours to offer. -->
+    <color name="ui_primary">#A8212B</color>
+    <color name="ui_on_primary">#FFFFFF</color>
+    <color name="ui_primary_container">#FFDAD7</color>
+    <color name="ui_on_primary_container">#410006</color>
+    <color name="ui_secondary">#5E5E62</color>
+    <color name="ui_on_secondary">#FFFFFF</color>
+    <color name="ui_secondary_container">#E4E1E6</color>
+    <color name="ui_on_secondary_container">#1B1B1F</color>
+    <color name="ui_surface">#FAF9FB</color>
+    <color name="ui_on_surface">#1B1B1D</color>
+    <color name="ui_surface_variant">#E3E1E6</color>
+    <color name="ui_on_surface_variant">#47464A</color>
+    <color name="ui_outline">#77767A</color>
+    <color name="ui_outline_variant">#C8C5CA</color>
+    <color name="ui_surface_lowest">#FFFFFF</color>
+    <color name="ui_surface_low">#F4F3F6</color>
+    <color name="ui_surface_container">#EFEDF1</color>
+    <color name="ui_surface_high">#E9E7EB</color>
+    <color name="ui_surface_highest">#E3E2E6</color>
+</resources>
