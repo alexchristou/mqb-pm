@@ -401,6 +401,28 @@
     </style>
 
 
+    <!-- Put on top of the chosen theme, see CarLook.wear -->
+    <style name="CarNight">
+        <item name="carText">#FFFFFFFF</item>
+        <item name="carTextQuiet">#B3FFFFFF</item>
+        <item name="carPanel">#B3101013</item>
+        <item name="carEdge">#33FFFFFF</item>
+        <item name="carButtonFill">#CC16161A</item>
+        <item name="carButtonEdge">?attr/themedNeedleColor</item>
+        <item name="carButtonPressed">@color/car_button_pressed</item>
+        <item name="carThumb">#80FFFFFF</item>
+    </style>
+    <style name="CarDay">
+        <item name="carText">#FF14181B</item>
+        <item name="carTextQuiet">#FF465057</item>
+        <item name="carPanel">#E6FFFFFF</item>
+        <item name="carEdge">#26000000</item>
+        <item name="carButtonFill">#FFFFFFFF</item>
+        <item name="carButtonEdge">#FF6B767D</item>
+        <item name="carButtonPressed">#FFC5CED4</item>
+        <item name="carThumb">#80000000</item>
+    </style>
+
     <style name="AppTheme.ProgressBar.Horizontal" parent="Widget.AppCompat.ProgressBar.Horizontal">
         <item name="android:progressDrawable">@drawable/progress_vertical_material_car</item>
         <item name="android:minWidth">@dimen/progress_bar_height_material_car</item>

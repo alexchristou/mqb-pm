@@ -15,7 +15,7 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="2"
-        android:textColor="#E6FFFFFF" />
+        android:textColor="?attr/carText" />
 
     <TextView
         android:id="@+id/tvValue"
@@ -27,7 +27,7 @@
         android:maxWidth="360dp"
         android:maxLines="1"
         android:textAlignment="viewEnd"
-        android:textColor="@android:color/white"
+        android:textColor="?attr/carText"
         android:textStyle="bold" />
 
     <TextView
@@ -37,5 +37,5 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:maxLines="1"
-        android:textColor="#B3FFFFFF" />
+        android:textColor="?attr/carTextQuiet" />
 </LinearLayout>

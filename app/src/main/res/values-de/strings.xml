@@ -15,7 +15,6 @@
     <string name="activity_settings_title">Performance Monitor Einstellungen</string>
     <string name="activity_stopwatch_title">Stopwatch</string>
 
-    <string name="pref_appearance">Ansicht</string>
     <string name="pref_highvis">Instrumente mit hoher Kontrast</string>
     <string name="pref_theme">Thema</string>
     <string name="pref_highlow">Höchste/niedrigste Werte</string>

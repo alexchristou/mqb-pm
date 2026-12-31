@@ -27,6 +27,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
@@ -49,6 +50,7 @@ public class Car3dFragment extends CarFragment {
     private static final String TAG = "Car3dFragment";
     private static final String PAGE = "file:///android_asset/live-car.html";
     private static final String PREF_VIEW = "car3dView";
+    static final String PREF_NEON_COLOUR = "car3dNeonColour";
     /** At most about 15 updates a second. The page moves smoothly from one to the next. */
     private static final long UPDATE_MS = 66;
     private static final long START_LIMIT_MS = 20_000;
@@ -64,6 +66,9 @@ public class Car3dFragment extends CarFragment {
     private Map<String, Object> mSent = Collections.emptyMap();
     private CarStatsClient mStatsClient;
     private WebView mWeb;
+    /** Over the page, where it has room for it. */
+    private DriveDial mDial;
+    private boolean mDriving;
     private boolean mReady;
     private boolean mUpdatePlanned;
     private long mLastUpdate;
@@ -75,6 +80,7 @@ public class Car3dFragment extends CarFragment {
     private final SharedPreferences.OnSharedPreferenceChangeListener mSettingsListener = (preferences, key) -> {
         if (!PREF_VIEW.equals(key)) {
             sendOptions();
+            setDialLook();
         }
     };
 
@@ -108,12 +114,24 @@ public class Car3dFragment extends CarFragment {
             mValues.clear();
             mSent = Collections.emptyMap();
             run("LiveCar.reset()");
+            showDial();
         }
     };
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
         return inflater.inflate(R.layout.fragment_car3d, container, false);
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, Bundle state) {
+        super.onViewCreated(view, state);
+        view.addOnLayoutChangeListener((v, left, top, right, bottom, a, b, c, d) -> {
+            if (mDial != null) {
+                mDial.fit(right - left, bottom - top);
+            }
+        });
+        showLook();
     }
 
     @Override
@@ -152,6 +170,7 @@ public class Car3dFragment extends CarFragment {
     @Override
     public void onDestroyView() {
         close();
+        mDial = null;
         mStarts = 0;
         super.onDestroyView();
     }
@@ -186,7 +205,6 @@ public class Car3dFragment extends CarFragment {
         settings.setBlockNetworkLoads(true);
         settings.setGeolocationEnabled(false);
         settings.setTextZoom(100);
-        mWeb.setBackgroundColor(0xFF07090B);
         mWeb.setFocusable(false);
         mWeb.setHapticFeedbackEnabled(false);
         mWeb.setVerticalScrollBarEnabled(false);
@@ -196,8 +214,57 @@ public class Car3dFragment extends CarFragment {
         mWeb.setWebChromeClient(new Console());
         mWeb.addJavascriptInterface(new Page(mWeb), "Android");
         frame.addView(mWeb, 0);
+        showLook();
         showMessage(false);
         mWeb.loadUrl(PAGE);
+    }
+
+    /** Light or dark, as Android Auto is now. */
+    void showLook() {
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        boolean day = CarLook.isDay(requireContext());
+        int ground = day ? CarLook.DAY_GROUND : CarLook.NIGHT_GROUND;
+        view.setBackgroundColor(ground);
+        ((TextView) view.findViewById(R.id.car3d_message)).setTextColor(CarLook.colour(requireContext(), R.attr.carText));
+        if (mWeb != null) {
+            // Seen until the page has drawn itself.
+            mWeb.setBackgroundColor(ground);
+        }
+        makeDial();
+        sendOptions();
+    }
+
+    /** Again for every change of theme, because its pictures come from there. */
+    private void makeDial() {
+        FrameLayout frame = (FrameLayout) requireView();
+        if (mDial != null) {
+            frame.removeView(mDial);
+        }
+        mDial = new DriveDial(requireContext());
+        frame.addView(mDial, DriveDial.place(frame));
+        mDial.fit(frame.getWidth(), frame.getHeight());
+        setDialLook();
+        showDial();
+    }
+
+    private void setDialLook() {
+        if (mDial != null) {
+            mDial.setLook(preferences(), CarLook.isDay(requireContext()));
+        }
+    }
+
+    private void showDial() {
+        if (mDial == null) {
+            return;
+        }
+        mDial.setVisibility(mWeb != null && mReady && mDriving ? View.VISIBLE : View.INVISIBLE);
+        Map<String, Object> now = CarPageData.from(mValues);
+        Object gear = now.get("gear");
+        mDial.show((Double) now.get("speed"), (Double) now.get("rpm"), Boolean.TRUE.equals(now.get("reverse")) ? "R"
+                : gear == null ? "" : gear.equals(0) ? "N" : gear.toString());
     }
 
     private void close() {
@@ -210,6 +277,8 @@ public class Car3dFragment extends CarFragment {
             ((ViewGroup) web.getParent()).removeView(web);
             web.destroy();
         }
+        mDriving = false;
+        showDial();
     }
 
     /** Shows the message. The next time that this page is opened it tries again. */
@@ -310,15 +379,20 @@ public class Car3dFragment extends CarFragment {
             mSent = now;
             mLastUpdate = SystemClock.uptimeMillis();
             run("LiveCar.data(" + json(changes) + ")");
+            showDial();
         }
     }
 
     private void sendOptions() {
-        run("LiveCar.options(" + options(preferences()) + ")");
+        run("LiveCar.options(" + options(preferences(), CarLook.isDay(requireContext())) + ")");
     }
 
-    static JSONObject options(SharedPreferences settings) {
+    static JSONObject options(SharedPreferences settings, boolean day) {
         Map<String, Object> options = new HashMap<>();
+        options.put("day", day);
+        options.put("ownDial", true);
+        options.put("neon", settings.getBoolean("car3dNeon", false)
+                ? ColourPreference.text(settings.getInt(PREF_NEON_COLOUR, ColourPreference.USUAL)) : null);
         options.put("blink", settings.getBoolean("car3dIndicators", true));
         options.put("lights", settings.getBoolean("car3dLights", true));
         options.put("tyres", settings.getBoolean("car3dTyres", true));
@@ -393,6 +467,15 @@ public class Car3dFragment extends CarFragment {
         @JavascriptInterface
         public void failed(String message) {
             post(() -> fail(message));
+        }
+
+        /** The page knows best when the car drives, and leaves the place free only then. */
+        @JavascriptInterface
+        public void dial(boolean shown) {
+            post(() -> {
+                mDriving = shown;
+                showDial();
+            });
         }
 
         @JavascriptInterface

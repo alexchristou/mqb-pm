@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_tab_gauges">Gauges</string>
+    <string name="ui_tab_content">Content</string>
+    <string name="ui_tab_style">Style</string>
+    <string name="ui_title_content">What to show</string>
+    <string name="ui_title_style">How it looks</string>
     <string name="ui_tab_alerts">Alerts</string>
     <string name="ui_tab_more">More</string>
     <string name="ui_group_gauges">Gauges</string>
     <string name="ui_group_values">Values between the gauges</string>
     <string name="ui_group_look">Look</string>
-    <string name="ui_group_gauge_options">Gauge options</string>
+    <string name="ui_group_scale">Scale and highest values</string>
+    <string name="ui_group_car3d_content">On the 3D car page</string>
+    <string name="ui_group_flip">If the 3D car moves the wrong way</string>
     <string name="ui_value_1">Top left</string>
     <string name="ui_value_2">Top right</string>
     <string name="ui_value_3">Bottom left</string>
@@ -68,17 +74,23 @@
     <string name="car_no_laps">No laps yet</string>
     <string name="car_yes">Yes</string>
     <string name="car_no">No</string>
-    <string name="ui_group_gauge_style">Gauge style</string>
-    <string name="ui_gauge_style">Style</string>
+    <string name="ui_dial_style">Dial style</string>
+    <string name="ui_dials_simple">Simple</string>
+    <string name="ui_dials_cars">Sports cars</string>
+    <string name="ui_dials_classic">Classic</string>
+    <string name="ui_group_dial_options">Dial options</string>
+    <string name="ui_light">Light and dark</string>
+    <string name="ui_light_auto">Automatic, like Android Auto</string>
+    <string name="ui_light_dark">Always dark</string>
+    <string name="ui_light_light">Always light</string>
     <string name="ui_gauge_style_theme">Theme dial</string>
     <string name="ui_gauge_style_arc">Arc</string>
     <string name="ui_gauge_style_segments">Segments</string>
     <string name="ui_gauge_style_needle">Needle</string>
     <string name="ui_gauge_style_bar">Bar</string>
     <string name="ui_gauge_style_digital">Digital</string>
-    <string name="ui_gauge_colour">Colour</string>
-    <string name="ui_gauge_colour_needs_style">The theme dial has its own colours</string>
-    <string name="ui_gauge_colour_theme">From the theme</string>
+    <string name="ui_gauge_colour">Dial colour</string>
+    <string name="ui_gauge_colour_theme">Automatic</string>
     <string name="ui_gauge_colour_white">White</string>
     <string name="ui_gauge_colour_red">Red</string>
     <string name="ui_gauge_colour_amber">Amber</string>
@@ -97,6 +109,14 @@
         <item>@string/ui_gauge_style_needle</item>
         <item>@string/ui_gauge_style_bar</item>
         <item>@string/ui_gauge_style_digital</item>
+        <item>Ferrari</item>
+        <item>Porsche</item>
+        <item>Lamborghini</item>
+        <item>Mercedes-AMG</item>
+        <item>Bentley</item>
+        <item>Alfa Romeo</item>
+        <item>McLaren</item>
+        <item>Honda Type R</item>
     </string-array>
     <string-array name="gaugeStyleValues" translatable="false">
         <item>theme</item>
@@ -105,6 +125,24 @@
         <item>needle</item>
         <item>bar</item>
         <item>digital</item>
+        <item>ferrari</item>
+        <item>porsche</item>
+        <item>lamborghini</item>
+        <item>amg</item>
+        <item>bentley</item>
+        <item>alfa</item>
+        <item>mclaren</item>
+        <item>typer</item>
+    </string-array>
+    <string-array name="carLightEntries">
+        <item>@string/ui_light_auto</item>
+        <item>@string/ui_light_dark</item>
+        <item>@string/ui_light_light</item>
+    </string-array>
+    <string-array name="carLightValues" translatable="false">
+        <item>auto</item>
+        <item>dark</item>
+        <item>light</item>
     </string-array>
     <string-array name="gaugeColourEntries">
         <item>@string/ui_gauge_colour_theme</item>
@@ -152,4 +190,14 @@
         <item>readings</item>
         <item>stopwatch</item>
     </string-array>
+    <string name="ui_ground_carbon">Carbon weave</string>
+    <string name="ui_ground_metal">Brushed metal</string>
+    <string name="ui_ground_quilt">Quilted leather</string>
+    <string name="ui_ground_mesh">Grille mesh</string>
+    <string name="ui_ground_green">Racing green</string>
+    <string name="ui_ground_red">Racing red</string>
+    <string name="ui_ground_stripes">Racing stripes</string>
+    <string name="ui_ground_dusk">Mountain dusk</string>
+    <string name="ui_ground_contour">Contour map</string>
+    <string name="ui_ground_aurora">Aurora</string>
 </resources>

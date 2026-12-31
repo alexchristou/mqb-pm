@@ -45,7 +45,7 @@ public class SettingsKeptTest {
 
     private static final List<String> ADDED = Arrays.asList("threeGauges", "car3dPlate", "car3dCountry", "car3dIndicators",
             "car3dLights", "car3dTyres", "car3dLean", "car3dForce", "car3dMotion", "car3dFlipSteering", "car3dFlipSideways", "car3dFlipForward", "car3dLeft", "car3dMiddle", "car3dRight",
-            "gaugeStyle", "gaugeColour", "gaugeSpeedMax", "gaugeRpmMax", "firstPage", "statsTwoColumns");
+            "carLight", "gaugeColour", "gaugeSpeedMax", "gaugeRpmMax", "firstPage", "statsTwoColumns", "car3dNeon", "car3dNeonColour");
 
     /** Not used since 0.94.0, which has one dashboard. What is stored stays, for a return to an older version. */
     private static final List<String> RETIRED = Arrays.asList("d2_active", "d3_active", "d4_active", "d5_active",
@@ -94,7 +94,7 @@ public class SettingsKeptTest {
             Preference p = group.getPreference(i);
             if (p instanceof PreferenceGroup) {
                 collect((PreferenceGroup) p);
-            } else if (p.getKey() != null && !(p instanceof CarPreviewPreference)) {
+            } else if (p.getKey() != null) {
                 assertEquals("shown twice: " + p.getKey(), null, mNew.put(p.getKey(), p));
             }
         }
@@ -120,9 +120,12 @@ public class SettingsKeptTest {
         TreeSet<String> expected = new TreeSet<>(mOld.keySet());
         assertTrue(expected.containsAll(RETIRED));
         expected.removeAll(RETIRED);
+        // Stored by the one list of dials.
+        assertTrue(mNew.get(DialPreference.KEY) instanceof DialPreference);
+        assertTrue(expected.remove("selectedTheme"));
         assertEquals(expected, names);
         for (Map.Entry<String, Old> entry : mOld.entrySet()) {
-            if (RETIRED.contains(entry.getKey())) {
+            if (RETIRED.contains(entry.getKey()) || entry.getKey().equals("selectedTheme")) {
                 continue;
             }
             Preference now = mNew.get(entry.getKey());
@@ -133,6 +136,8 @@ public class SettingsKeptTest {
                 for (CharSequence value : ((ListPreference) now).getEntryValues()) {
                     values.add(value.toString());
                 }
+                // Only added to since then.
+                values.removeAll(GroundArt.NAMES);
                 assertEquals(entry.getKey(), entry.getValue().values, values);
             }
         }
@@ -195,7 +200,7 @@ public class SettingsKeptTest {
             assertNotNull(CarLook.typeface(mContext, font));
         }
         for (String background : mContext.getResources().getStringArray(R.array.backgrounds)) {
-            assertTrue(background, CarUtils.getDrawableId(mContext, background) != 0);
+            assertTrue(background, GroundArt.NAMES.contains(background) || CarUtils.getDrawableId(mContext, background) != 0);
         }
     }
 

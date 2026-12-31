@@ -1,7 +1,9 @@
 package com.mqbcoding.stats;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -57,6 +59,7 @@ final class CarPageData {
         page.put("trip", per100Km(car, "shortTermConsumptionPrimary"));
         page.put("heading", round(number(car, "Nav_Heading"), 0));
         page.put("tyres", tyres(car));
+        page.put("noTyreData", hasNoTyreSensors(car) ? Boolean.TRUE : null);
         return page;
     }
 
@@ -71,24 +74,62 @@ final class CarPageData {
         return changes;
     }
 
+    private static final String[][] TYRES = {
+            {"FL", "FrontLeft"}, {"FR", "FrontRight"}, {"RL", "RearLeft"}, {"RR", "RearRight"}};
+    /** What the car sends for a value that it does not have. */
+    private static final List<String> NO_ANSWER = Arrays.asList(
+            "", "nodata", "error", "unknown", "invalid", "notavailable", "init", "off");
+
     /** Always all four, also when they are empty: the page takes no other sign that a value has gone. */
     private static Map<String, Object> tyres(Map<String, Object> car) {
-        String[][] places = {{"FL", "FrontLeft"}, {"FR", "FrontRight"}, {"RL", "RearLeft"}, {"RR", "RearRight"}};
         Map<String, Object> tyres = new HashMap<>();
-        for (String[] place : places) {
+        for (String[] place : TYRES) {
             Map<String, Object> tyre = new HashMap<>();
-            // Tenths of a bar
-            Double pressure = number(car, "tyrePressures.pressure" + place[1]);
-            Double bar = pressure == null ? null : round(pressure / 10, 1);
-            Double temperature = round(number(car, "tyreTemperatures.temperature" + place[1]), 0);
+            Double bar = round(tyreBar(car, "tyrePressures.pressure" + place[1]), 1);
             tyre.put("bar", bar);
-            tyre.put("temp", temperature);
-            // Without a pressure to compare, the car's own "OK" is all there is. Its other words are not known.
-            boolean fine = bar == null && "OK".equals(car.get("tyreStates.state" + place[1]));
-            tyre.put("low", fine ? Boolean.FALSE : null);
+            tyre.put("temp", round(number(car, "tyreTemperatures.temperature" + place[1]), 0));
+            Boolean fine = tyreIsFine(car.get("tyreStates.state" + place[1]));
+            // With a pressure, "OK" still leaves it to the page to compare the two on the axle.
+            tyre.put("low", fine == null || fine && bar != null ? null : (Object) !fine);
             tyres.put(place[0], tyre);
         }
         return tyres;
+    }
+
+    /**
+     * Cars that watch the tyres through the wheel speeds have no pressure to send, and send 0 for every
+     * tyre. That is neither a flat tyre nor a good one. Next to other pressures, 0 is a flat tyre.
+     */
+    static boolean hasNoTyreSensors(Map<String, Object> car) {
+        boolean sent = false;
+        for (String[] place : TYRES) {
+            Double pressure = number(car, "tyrePressures.pressure" + place[1]);
+            if (pressure != null && pressure != 0 || tyreIsFine(car.get("tyreStates.state" + place[1])) != null) {
+                return false;
+            }
+            sent |= pressure != null;
+        }
+        return sent;
+    }
+
+    /** Sent in tenths of a bar. Null when the car does not know it. */
+    static Double tyreBar(Map<String, Object> car, String key) {
+        Double pressure = number(car, key);
+        boolean measured = false;
+        for (String[] place : TYRES) {
+            Double other = number(car, "tyrePressures.pressure" + place[1]);
+            measured |= other != null && other != 0;
+        }
+        return pressure == null || !measured ? null : Double.valueOf(pressure / 10);
+    }
+
+    /** The car's own word for a tyre. Anything but "OK" is worth a look, and no answer is null. */
+    static Boolean tyreIsFine(Object state) {
+        if (!(state instanceof String)) {
+            return null;
+        }
+        String word = ((String) state).toLowerCase(Locale.ROOT).replaceAll("[ _]", "");
+        return NO_ANSWER.contains(word) ? null : (Boolean) word.equals("ok");
     }
 
     /** The gauges take the lateral one as g and the longitudinal one as m/s². */

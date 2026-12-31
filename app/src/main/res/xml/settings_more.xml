@@ -50,6 +50,20 @@
             android:summaryOff="@string/pref_location_force_geocoding_summary_off"
             android:dependency="useGoogleGeocoding" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_flip">
+        <SwitchPreferenceCompat
+            android:key="car3dFlipSteering"
+            android:defaultValue="false"
+            android:title="@string/car3d_flip_steering" />
+        <SwitchPreferenceCompat
+            android:key="car3dFlipSideways"
+            android:defaultValue="false"
+            android:title="@string/car3d_flip_sideways" />
+        <SwitchPreferenceCompat
+            android:key="car3dFlipForward"
+            android:defaultValue="false"
+            android:title="@string/car3d_flip_forward" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/pref_providers_category_title">
         <Preference
             android:key="listProviders"

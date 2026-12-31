@@ -48,6 +48,7 @@ final class CarPages {
             }
         }
         change.commitNow();
+        mDots.setDay(CarLook.isDay(screen.getContext()));
         open(page >= 0 && page < TAGS.length ? page : CAR);
     }
 
@@ -92,7 +93,10 @@ final class CarPages {
         mDots.setLow(page == CAR);
     }
 
-    /** Creates the views again, for another theme. */
+    /**
+     * Creates the views again, for another theme or for light and dark. The 3D page has nothing of the
+     * theme and takes seconds to load, so it only changes its colours.
+     */
     void redraw() {
         if (mFragments.isStateSaved()) {
             return;
@@ -102,11 +106,13 @@ final class CarPages {
         }
         FragmentTransaction off = mFragments.beginTransaction();
         FragmentTransaction on = mFragments.beginTransaction();
-        for (String tag : TAGS) {
-            off.detach(mFragments.findFragmentByTag(tag));
-            on.attach(mFragments.findFragmentByTag(tag));
+        for (int i = CAR + 1; i < TAGS.length; i++) {
+            off.detach(mFragments.findFragmentByTag(TAGS[i]));
+            on.attach(mFragments.findFragmentByTag(TAGS[i]));
         }
         off.commitNow();
         on.commitNow();
+        ((Car3dFragment) mFragments.findFragmentByTag(TAGS[CAR])).showLook();
+        mDots.setDay(CarLook.isDay(mDots.getContext()));
     }
 }

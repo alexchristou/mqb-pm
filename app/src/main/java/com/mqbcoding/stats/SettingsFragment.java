@@ -35,8 +35,6 @@ public class SettingsFragment extends PreferenceFragmentCompat
     private static final String TAG = "SettingsFragment";
     private static final String ARG_SCREEN = "screen";
 
-    private Preference.SummaryProvider<?> mColourSummary;
-
     static SettingsFragment newInstance(SettingsScreen screen) {
         SettingsFragment fragment = new SettingsFragment();
         Bundle args = new Bundle();
@@ -69,15 +67,13 @@ public class SettingsFragment extends PreferenceFragmentCompat
                 text.setSummaryProvider(p -> isEmpty(text.getText()) ? getString(R.string.ui_empty_value) : text.getText());
             }
         }
+    }
 
-        CarPreviewPreference preview = findPreference("ui_preview");
-        if (preview != null && findPreference("selectedTheme") == null) {
-            preview.setGaugeListener(key -> {
-                Preference gauge = findPreference(key);
-                if (gauge != null && gauge.isEnabled()) {
-                    onDisplayPreferenceDialog(gauge);
-                }
-            });
+    /** For a tap on the preview. */
+    void pick(String key) {
+        Preference preference = findPreference(key);
+        if (preference != null && preference.isEnabled()) {
+            onDisplayPreferenceDialog(preference);
         }
     }
 
@@ -85,7 +81,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         setDivider(null);
-        getListView().addItemDecoration(new RowShapes(getPreferenceScreen()));
+        RowShapes.on(getListView(), getPreferenceScreen());
         getListView().setClipToPadding(false);
         int space = Math.round(16 * getResources().getDisplayMetrics().density);
         getListView().setPadding(0, space / 2, 0, space);
@@ -132,7 +128,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
     public void onDisplayPreferenceDialog(@NonNull Preference preference) {
         if (getChildFragmentManager().isStateSaved()
                 || getChildFragmentManager().findFragmentByTag(ChoiceSheet.TAG) != null
-                || getChildFragmentManager().findFragmentByTag(TextSettingDialog.TAG) != null) {
+                || getChildFragmentManager().findFragmentByTag(TextSettingDialog.TAG) != null
+                || getChildFragmentManager().findFragmentByTag(ColourDialog.TAG) != null) {
             return;
         }
         DialogFragment dialog;
@@ -143,6 +140,9 @@ public class SettingsFragment extends PreferenceFragmentCompat
         } else if (preference instanceof EditTextPreference) {
             dialog = TextSettingDialog.newInstance(preference.getKey());
             tag = TextSettingDialog.TAG;
+        } else if (preference instanceof ColourPreference) {
+            dialog = ColourDialog.newInstance(preference.getKey());
+            tag = ColourDialog.TAG;
         } else {
             super.onDisplayPreferenceDialog(preference);
             return;
@@ -158,16 +158,6 @@ public class SettingsFragment extends PreferenceFragmentCompat
         }
         boolean three = preferences().getBoolean("threeGauges", true);
         centre.setVisible(three);
-        Preference colour = findPreference(GaugeFace.PREF_COLOUR);
-        boolean drawn = !GaugeFace.style(preferences()).equals(GaugeFace.THEME);
-        if (colour.isEnabled() != drawn) {
-            Preference.SummaryProvider<?> chosen = colour.getSummaryProvider();
-            colour.setEnabled(drawn);
-            if (mColourSummary == null) {
-                mColourSummary = chosen;
-            }
-            colour.setSummaryProvider(drawn ? mColourSummary : p -> getString(R.string.ui_gauge_colour_needs_style));
-        }
         findPreference("selectedClockLeft1").setIcon(three ? R.drawable.ui_slot_clock_left : R.drawable.ui_slot_two_left);
         findPreference("selectedClockRight1").setIcon(three ? R.drawable.ui_slot_clock_right : R.drawable.ui_slot_two_right);
         int[] titles = three
@@ -183,13 +173,25 @@ public class SettingsFragment extends PreferenceFragmentCompat
         }
     }
 
+    /** Only what does something for the chosen dial. */
+    private void showDialOptions() {
+        DialPreference dial = findPreference(DialPreference.KEY);
+        if (dial == null) {
+            return;
+        }
+        dial.update();
+        String style = GaugeFace.style(preferences());
+        boolean picture = style.equals(GaugeFace.THEME);
+        boolean brand = BrandDial.of(style) != null;
+        findPreference(GaugeFace.PREF_COLOUR).setVisible(!picture && !brand);
+        findPreference("highVisActive").setVisible(picture);
+        findPreference("ticksActive").setVisible(!brand);
+    }
+
     /** Brings everything that depends on other settings or on the system up to date. */
     private void refresh() {
-        CarPreviewPreference preview = findPreference("ui_preview");
-        if (preview != null) {
-            preview.refresh();
-        }
         showLayout();
+        showDialOptions();
         Preference account = findPreference("accountName");
         if (account != null) {
             String name = preferences().getString("accountName", null);

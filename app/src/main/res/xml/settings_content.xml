@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- What the car screen shows. How it looks is in settings_style.xml. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
@@ -8,10 +9,6 @@
         app:layout="@layout/pref_gauge_layout"
         app:unitWhenTrue="@string/ui_three_gauges"
         app:unitWhenFalse="@string/ui_two_gauges" />
-    <com.mqbcoding.stats.CarPreviewPreference
-        android:key="ui_preview"
-        android:persistent="false"
-        android:selectable="false" />
     <PreferenceCategory android:title="@string/ui_group_gauges">
         <com.mqbcoding.stats.ChoicePreference
             android:key="selectedClockLeft1"
@@ -37,33 +34,6 @@
             android:icon="@drawable/ui_slot_clock_right"
             app:pickerStyle="carData"
             app:unsetValue="exlap-engineSpeed" />
-    </PreferenceCategory>
-    <PreferenceCategory android:title="@string/ui_group_gauge_style">
-        <com.mqbcoding.stats.ChoicePreference
-            android:key="gaugeStyle"
-            android:title="@string/ui_gauge_style"
-            android:entries="@array/gaugeStyleEntries"
-            android:entryValues="@array/gaugeStyleValues"
-            app:pickerStyle="images"
-            app:unsetValue="theme" />
-        <com.mqbcoding.stats.ChoicePreference
-            android:key="gaugeColour"
-            android:title="@string/ui_gauge_colour"
-            android:entries="@array/gaugeColourEntries"
-            android:entryValues="@array/gaugeColourValues"
-            app:unsetValue="theme" />
-        <com.mqbcoding.stats.ChoicePreference
-            android:key="gaugeSpeedMax"
-            android:title="@string/ui_speed_max"
-            android:entries="@array/gaugeSpeedMaxValues"
-            android:entryValues="@array/gaugeSpeedMaxValues"
-            app:unsetValue="300" />
-        <com.mqbcoding.stats.ChoicePreference
-            android:key="gaugeRpmMax"
-            android:title="@string/ui_rpm_max"
-            android:entries="@array/gaugeRpmMaxEntries"
-            android:entryValues="@array/gaugeRpmMaxValues"
-            app:unsetValue="9" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/ui_group_values">
         <com.mqbcoding.stats.ChoicePreference
@@ -102,5 +72,66 @@
             android:icon="@drawable/ui_slot_view4"
             app:pickerStyle="carData"
             app:unsetValue="none" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_scale">
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="gaugeSpeedMax"
+            android:title="@string/ui_speed_max"
+            android:entries="@array/gaugeSpeedMaxValues"
+            android:entryValues="@array/gaugeSpeedMaxValues"
+            app:unsetValue="300" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="gaugeRpmMax"
+            android:title="@string/ui_rpm_max"
+            android:entries="@array/gaugeRpmMaxEntries"
+            android:entryValues="@array/gaugeRpmMaxValues"
+            app:unsetValue="9" />
+        <SwitchPreferenceCompat
+            android:key="maxValuesActive"
+            android:defaultValue="false"
+            android:title="@string/pref_highlow"
+            android:summaryOn="@string/pref_highlow_on"
+            android:summaryOff="@string/pref_highlow_off" />
+        <SwitchPreferenceCompat
+            android:key="maxMarksActive"
+            android:defaultValue="false"
+            android:title="@string/pref_highlowmarks"
+            android:summaryOn="@string/pref_highlowmarks_on"
+            android:summaryOff="@string/pref_highlowmarks_off" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_car3d_content">
+        <SwitchPreferenceCompat
+            android:key="car3dLeft"
+            android:defaultValue="true"
+            android:title="@string/car3d_left" />
+        <SwitchPreferenceCompat
+            android:key="car3dMiddle"
+            android:defaultValue="true"
+            android:title="@string/car3d_middle" />
+        <SwitchPreferenceCompat
+            android:key="car3dRight"
+            android:defaultValue="true"
+            android:title="@string/car3d_right" />
+        <SwitchPreferenceCompat
+            android:key="car3dTyres"
+            android:defaultValue="true"
+            android:title="@string/car3d_tyres" />
+        <SwitchPreferenceCompat
+            android:key="car3dForce"
+            android:defaultValue="true"
+            android:title="@string/car3d_force" />
+        <SwitchPreferenceCompat
+            android:key="car3dMotion"
+            android:defaultValue="true"
+            android:summary="@string/car3d_motion_summary"
+            android:title="@string/car3d_motion" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_pages">
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="firstPage"
+            android:title="@string/ui_first_page"
+            android:entries="@array/firstPageEntries"
+            android:entryValues="@array/firstPageValues"
+            app:unsetValue="car" />
     </PreferenceCategory>
 </PreferenceScreen>

@@ -106,23 +106,35 @@ public class SettingsScreensTest {
         mStored.edit().putString("selectedTheme", "Skoda vRS").putString("selectedFont", "skoda")
                 .putString("selectedBackground", "background_incar_skoda").commit();
         open();
-        Screens.save("phone-gauges3-" + suffix, window());
+        Screens.save("phone-content3-" + suffix, window());
         choose(R.id.unit_false);
-        Screens.save("phone-gauges2-" + suffix, window());
-        Dialog data = openPicker(screen(SettingsScreen.GAUGES), "selectedClockLeft1");
+        Screens.save("phone-content2-" + suffix, window());
+        Dialog data = openPicker(screen(SettingsScreen.CONTENT), "selectedClockLeft1");
         Screens.save("phone-pick-data-" + suffix, window(), data.getWindow().getDecorView());
         data.dismiss();
-        SettingsFragment look = show(SettingsScreen.APPEARANCE);
-        Screens.save("phone-appearance-" + suffix, window());
+        SettingsFragment look = show(SettingsScreen.STYLE);
+        Screens.save("phone-style-" + suffix, window());
         look.getListView().scrollBy(0, 1450);
         idle();
-        Screens.save("phone-appearance-car3d-" + suffix, window());
-        for (String key : new String[]{"selectedTheme", "selectedBackground", "selectedFont"}) {
+        Screens.save("phone-style-car3d-" + suffix, window());
+        for (String key : new String[]{DialPreference.KEY, "selectedBackground", "selectedFont"}) {
             Dialog sheet = openPicker(look, key);
             Screens.save("phone-pick-" + key + "-" + suffix, window(), sheet.getWindow().getDecorView());
             sheet.dismiss();
             idle();
         }
+        Dialog drawn = openPicker(look, "selectedBackground");
+        ((RecyclerView) drawn.findViewById(R.id.sheet_list)).scrollToPosition(0);
+        idle();
+        assertNotNull(((android.widget.ImageView) row(drawn, "Racing green").findViewById(R.id.choice_image)).getDrawable());
+        Screens.save("phone-pick-ground-" + suffix, window(), drawn.getWindow().getDecorView());
+        drawn.dismiss();
+        idle();
+        mStored.edit().putBoolean("car3dNeon", true).commit();
+        Dialog neon = openPicker(look, "car3dNeonColour");
+        Screens.save("phone-neon-" + suffix, window(), neon.getWindow().getDecorView());
+        neon.dismiss();
+        idle();
         SettingsFragment alerts = show(SettingsScreen.ALERTS);
         Screens.save("phone-alerts-" + suffix, window());
         Dialog number = openPicker(alerts, "oilTempThreshold");
@@ -134,6 +146,37 @@ public class SettingsScreensTest {
         Screens.save("phone-upload-" + suffix, window());
         show(SettingsScreen.ABOUT);
         Screens.save("phone-about-" + suffix, window());
+    }
+
+    @Test
+    public void theNeonColourIsPicked() {
+        open();
+        SettingsFragment look = show(SettingsScreen.STYLE);
+        androidx.appcompat.app.AlertDialog dialog =
+                (androidx.appcompat.app.AlertDialog) openPicker(look, "car3dNeonColour");
+        ColourField field = dialog.findViewById(R.id.colour_field);
+        android.view.MotionEvent touch = android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN,
+                field.getWidth() / 3f, field.getHeight(), 0);
+        field.dispatchTouchEvent(touch);
+        touch.recycle();
+        dialog.getButton(Dialog.BUTTON_NEGATIVE).performClick();
+        idle();
+        assertEquals(ColourPreference.USUAL, mStored.getInt("car3dNeonColour", 0));
+        dialog = (androidx.appcompat.app.AlertDialog) openPicker(look, "car3dNeonColour");
+        ((android.view.ViewGroup) ((android.view.ViewGroup) dialog.findViewById(R.id.colour_named)).getChildAt(1))
+                .getChildAt(2).performClick();
+        dialog.getButton(Dialog.BUTTON_POSITIVE).performClick();
+        idle();
+        assertEquals(0xFFFF3DB8, mStored.getInt("car3dNeonColour", 0));
+        dialog = (androidx.appcompat.app.AlertDialog) openPicker(look, "car3dNeonColour");
+        field = dialog.findViewById(R.id.colour_field);
+        touch = android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN,
+                field.getWidth() / 3f, field.getHeight(), 0);
+        field.dispatchTouchEvent(touch);
+        touch.recycle();
+        dialog.getButton(Dialog.BUTTON_POSITIVE).performClick();
+        idle();
+        assertEquals("#00FF00", ColourPreference.text(mStored.getInt("car3dNeonColour", 0)));
     }
 
     // Android 11 has no wallpaper colours, so these show the app's own palette.
@@ -157,7 +200,7 @@ public class SettingsScreensTest {
         mActivity.getOnBackPressedDispatcher().onBackPressed();
         assertTrue(screen(SettingsScreen.MORE).isVisible());
         mActivity.getOnBackPressedDispatcher().onBackPressed();
-        assertTrue(screen(SettingsScreen.GAUGES).isVisible());
+        assertTrue(screen(SettingsScreen.CONTENT).isVisible());
         assertFalse(mActivity.isFinishing());
         mActivity.getOnBackPressedDispatcher().onBackPressed();
         assertTrue(mActivity.isFinishing());
@@ -167,30 +210,30 @@ public class SettingsScreensTest {
     public void tabsKeepTheirPlaceAndSurviveRotation() {
         open();
         BottomNavigationView nav = mActivity.findViewById(R.id.bottom_nav);
-        nav.setSelectedItemId(R.id.tab_appearance);
+        nav.setSelectedItemId(R.id.tab_style);
         idle();
-        RecyclerView list = screen(SettingsScreen.APPEARANCE).getListView();
+        RecyclerView list = screen(SettingsScreen.STYLE).getListView();
         list.scrollBy(0, 400);
         int offset = list.computeVerticalScrollOffset();
         assertTrue(offset > 0);
         nav.setSelectedItemId(R.id.tab_alerts);
         idle();
-        nav.setSelectedItemId(R.id.tab_appearance);
+        nav.setSelectedItemId(R.id.tab_style);
         idle();
         assertEquals(offset, list.computeVerticalScrollOffset());
 
         mController.recreate();
         mActivity = mController.get();
         idle();
-        assertTrue(screen(SettingsScreen.APPEARANCE).isVisible());
-        assertEquals(R.id.tab_appearance,
+        assertTrue(screen(SettingsScreen.STYLE).isVisible());
+        assertEquals(R.id.tab_style,
                 ((BottomNavigationView) mActivity.findViewById(R.id.bottom_nav)).getSelectedItemId());
     }
 
     @Test
     public void pickingAValueStoresIt() {
         open();
-        SettingsFragment first = screen(SettingsScreen.GAUGES);
+        SettingsFragment first = screen(SettingsScreen.CONTENT);
         Dialog sheet = openPicker(first, "selectedClockLeft1");
         ((TextView) sheet.findViewById(R.id.sheet_search)).setText("gearbox");
         idle();
@@ -221,8 +264,8 @@ public class SettingsScreensTest {
     @Test
     public void theNumberPlateIsStoredAndShown() {
         open();
-        SettingsFragment look = show(SettingsScreen.APPEARANCE);
-        assertEquals("", look.findPreference("car3dPlate").getSummary().toString());
+        SettingsFragment look = show(SettingsScreen.STYLE);
+        assertEquals(mActivity.getString(R.string.ui_empty_value), look.findPreference("car3dPlate").getSummary().toString());
         assertEquals("GR", look.findPreference("car3dCountry").getSummary().toString());
         AlertDialog dialog = (AlertDialog) openPicker(look, "car3dPlate");
         ((TextView) dialog.findViewById(R.id.dialog_text)).setText("ABC 1234");
@@ -233,7 +276,7 @@ public class SettingsScreensTest {
     }
 
     private void choose(int button) {
-        screen(SettingsScreen.GAUGES).requireView().findViewById(button).performClick();
+        screen(SettingsScreen.CONTENT).requireView().findViewById(button).performClick();
         idle();
     }
 
@@ -241,7 +284,7 @@ public class SettingsScreensTest {
     public void twoGaugesHideTheCentreOneAndKeepItsChoice() {
         mStored.edit().putString("selectedClockCenter1", "exlap-coolantTemperature").commit();
         open();
-        SettingsFragment gauges = screen(SettingsScreen.GAUGES);
+        SettingsFragment gauges = screen(SettingsScreen.CONTENT);
         assertTrue(gauges.findPreference("selectedClockCenter1").isVisible());
         assertEquals(View.VISIBLE, window().findViewById(R.id.preview_center).getVisibility());
         choose(R.id.unit_false);
@@ -264,7 +307,7 @@ public class SettingsScreensTest {
         old.putString("screen", "TWO_GAUGES");
         mActivity = Robolectric.buildActivity(SettingsActivity.class).setup(old).get();
         idle();
-        assertTrue(screen(SettingsScreen.GAUGES).isVisible());
+        assertTrue(screen(SettingsScreen.CONTENT).isVisible());
     }
 
     @Test
@@ -290,8 +333,52 @@ public class SettingsScreensTest {
     public void previewLabelsKeepWordsWhole() {
         android.widget.TextView view = new android.widget.TextView(RuntimeEnvironment.getApplication());
         view.setLayoutParams(new android.view.ViewGroup.LayoutParams(60, 100));
-        CarPreviewPreference.keepWordsWhole(view, "Oil temperature");
+        CarPreview.keepWordsWhole(view, "Oil temperature");
         org.junit.Assert.assertTrue(view.getPaint().measureText("temperature") <= 60);
+    }
+
+    @Test
+    @Config(sdk = 30, qualifiers = "+night")
+    public void thePreviewStaysAndShowsEveryChange() throws Exception {
+        mStored.edit().putString("selectedFont", "skoda").commit();
+        open();
+        View preview = window().findViewById(R.id.car_preview);
+        int[] at = new int[2];
+        for (SettingsScreen screen : new SettingsScreen[]{SettingsScreen.CONTENT, SettingsScreen.STYLE}) {
+            show(screen);
+            ((com.google.android.material.appbar.AppBarLayout) window().findViewById(R.id.app_bar)).setExpanded(false, false);
+            screen(screen).getListView().scrollBy(0, 1200);
+            idle();
+            assertTrue(preview.isShown());
+            preview.getLocationInWindow(at);
+            assertTrue("on the screen " + at[1], at[1] > 0);
+            Screens.save("phone-scrolled-" + screen.name().toLowerCase(java.util.Locale.ROOT), window());
+        }
+        android.widget.ImageView dial = window().findViewById(R.id.preview_left_dial);
+        mStored.edit().putString("gaugeStyle", "ferrari").putString("selectedBackground", "ground_red").commit();
+        idle();
+        assertTrue(dial.getDrawable() instanceof GaugeFace);
+        assertTrue(((android.widget.ImageView) window().findViewById(R.id.preview_background)).getDrawable() instanceof GroundArt);
+        Screens.save("phone-style-ferrari", window());
+        window().findViewById(R.id.preview_left).performClick();
+        SettingsFragment style = screen(SettingsScreen.STYLE);
+        style.getChildFragmentManager().executePendingTransactions();
+        assertNotNull(style.getChildFragmentManager().findFragmentByTag(ChoiceSheet.TAG));
+        for (SettingsScreen screen : new SettingsScreen[]{SettingsScreen.ALERTS, SettingsScreen.MORE}) {
+            show(screen);
+            assertFalse(preview.isShown());
+        }
+    }
+
+    @Test
+    @Config(sdk = 30, qualifiers = "w891dp-h411dp-land-xhdpi")
+    public void onItsSideTheListHasRoom() throws Exception {
+        open();
+        Screens.save("phone-content-land", window());
+        ((com.google.android.material.appbar.AppBarLayout) window().findViewById(R.id.app_bar)).setExpanded(false, false);
+        idle();
+        assertTrue(screen(SettingsScreen.CONTENT).requireView().getGlobalVisibleRect(new android.graphics.Rect()));
+        Screens.save("phone-content-land-scrolled", window());
     }
 
     @Test
@@ -300,25 +387,60 @@ public class SettingsScreensTest {
         mStored.edit().putString("selectedTheme", "Skoda vRS").putString("selectedFont", "skoda")
                 .putString("selectedBackground", "background_incar_skoda").commit();
         open();
-        SettingsFragment gauges = screen(SettingsScreen.GAUGES);
-        assertFalse(gauges.findPreference("gaugeColour").isEnabled());
-        assertEquals("Theme dial", gauges.findPreference("gaugeStyle").getSummary().toString());
-        Dialog sheet = openPicker(gauges, "gaugeStyle");
-        Screens.save("phone-pick-gaugeStyle", window(), sheet.getWindow().getDecorView());
+        SettingsFragment gauges = show(SettingsScreen.STYLE);
+        assertFalse(gauges.findPreference("gaugeColour").isVisible());
+        assertTrue(gauges.findPreference("highVisActive").isVisible());
+        assertEquals("Skoda vRS", gauges.findPreference(DialPreference.KEY).getSummary().toString());
+        Dialog sheet = openPicker(gauges, DialPreference.KEY);
+        Screens.save("phone-pick-dial-classic", window(), sheet.getWindow().getDecorView());
+        ((RecyclerView) sheet.findViewById(R.id.sheet_list)).scrollToPosition(0);
+        idle();
+        Screens.save("phone-pick-dial", window(), sheet.getWindow().getDecorView());
+        row(sheet, "McLaren").performClick();
+        idle();
+        assertEquals("mclaren", mStored.getString("gaugeStyle", null));
+        assertEquals("McLaren", gauges.findPreference(DialPreference.KEY).getSummary().toString());
+        assertFalse("has its own colours", gauges.findPreference("gaugeColour").isVisible());
+        assertFalse("only for picture dials", gauges.findPreference("highVisActive").isVisible());
+        ((DialPreference) gauges.findPreference(DialPreference.KEY)).setValue("theme:Audi TT");
+        idle();
+        assertEquals("theme", mStored.getString("gaugeStyle", null));
+        assertEquals("Audi TT", mStored.getString("selectedTheme", null));
+        assertEquals("Audi TT", gauges.findPreference(DialPreference.KEY).getSummary().toString());
+        sheet = openPicker(gauges, DialPreference.KEY);
+        ((RecyclerView) sheet.findViewById(R.id.sheet_list)).scrollToPosition(0);
+        idle();
         row(sheet, "Segments").performClick();
         idle();
         assertEquals("segments", mStored.getString("gaugeStyle", null));
-        assertTrue(gauges.findPreference("gaugeColour").isEnabled());
-        assertEquals("From the theme", gauges.findPreference("gaugeColour").getSummary().toString());
-        Screens.save("phone-gauges-segments", window());
+        assertTrue(gauges.findPreference("gaugeColour").isVisible());
+        assertEquals("Automatic", gauges.findPreference("gaugeColour").getSummary().toString());
+        mStored.edit().putString("carLight", "light").commit();
+        idle();
+        Screens.save("phone-style-always-light", window());
+        mStored.edit().remove("carLight").commit();
+        idle();
+        Screens.save("phone-style-segments", window());
+        // The group ends with "Light and dark", also after rows have come and gone.
+        RecyclerView rows = gauges.getListView();
+        androidx.preference.PreferenceGroup.PreferencePositionCallback at =
+                (androidx.preference.PreferenceGroup.PreferencePositionCallback) rows.getAdapter();
+        for (String key : new String[]{DialPreference.KEY, "gaugeColour", "selectedFont", "carLight"}) {
+            Object shape = rows.findViewHolderForAdapterPosition(at.getPreferenceAdapterPosition(gauges.findPreference(key)))
+                    .itemView.getTag(R.id.row_shape_kind);
+            assertEquals(key, key.equals(DialPreference.KEY) ? 5 : key.equals("carLight") ? 6 : 4, shape);
+        }
         gauges.getListView().scrollBy(0, 1000);
         idle();
-        Screens.save("phone-gauges-style-options", window());
+        Screens.save("phone-style-options", window());
         gauges.getListView().scrollBy(0, -5000);
         idle();
-        List<String> three = choices(gauges.getPreferenceScreen());
+        SettingsFragment content = show(SettingsScreen.CONTENT);
+        List<String> three = choices(content.getPreferenceScreen());
+        List<String> look = choices(gauges.getPreferenceScreen());
         choose(R.id.unit_false);
-        List<String> two = choices(gauges.getPreferenceScreen());
+        List<String> two = choices(content.getPreferenceScreen());
+        assertEquals(look, choices(gauges.getPreferenceScreen()));
         assertEquals("segments", mStored.getString("gaugeStyle", null));
         // Two gauges have no centre one. Everything else is the same choice for both.
         assertTrue(three.removeIf(choice -> choice.startsWith("selectedClockCenter1")));

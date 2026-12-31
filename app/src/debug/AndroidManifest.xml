@@ -4,7 +4,7 @@
     <application>
         <activity
             android:name=".TestCarActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
             android:exported="true"
             android:resizeableActivity="true"
             android:theme="@style/AppTheme.VolkswagenGTI" />

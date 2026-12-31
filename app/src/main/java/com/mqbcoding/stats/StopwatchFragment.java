@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.BaseAdapter;
+import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -53,6 +54,14 @@ public class StopwatchFragment extends CarFragment {
     private final Handler handler = new Handler(Looper.getMainLooper());
     ListView listView ;
     private Speedometer mStopwatch;
+    /** In place of the picture dial, when the app draws the chosen one. */
+    private GaugeFace mFace;
+    private ImageView mFaceView;
+    private final SharedPreferences.OnSharedPreferenceChangeListener mLookListener = (stored, key) -> {
+        if (GaugeFace.PREF_STYLE.equals(key) || GaugeFace.PREF_COLOUR.equals(key) || "selectedFont".equals(key)) {
+            setLook(stored);
+        }
+    };
 
 
     private LapAdapter adapter;
@@ -118,16 +127,19 @@ public class StopwatchFragment extends CarFragment {
         listView=rootView.findViewById(R.id.listSwLaps);
         mStopwatch = rootView.findViewById(R.id.dialMeasStopWatch);
 
-        textSwTimer.setTypeface(typeface);
-        textSeconds.setTypeface(typeface);
-        textTimer.setTypeface(typeface);
+        mFace = new GaugeFace();
+        mFace.setRound();
+        mFaceView = rootView.findViewById(R.id.faceStopWatch);
+        mFaceView.setImageDrawable(mFace);
+        sharedPreferences.registerOnSharedPreferenceChangeListener(mLookListener);
 
 
 
 //todo: make stopwatch clocks identical in styling, to the dashboardfragment
 
         mStopwatch = rootView.findViewById(R.id.dialMeasStopWatch);
-        mStopwatch.setSpeedTextTypeface(typeface);
+        setLook(sharedPreferences);
+        CarLook.lighten(mStopwatch, CarLook.isDay(getContext()));
 
         mStopwatch.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override
@@ -190,6 +202,24 @@ public class StopwatchFragment extends CarFragment {
             runnable.run();
         }
         return rootView;
+    }
+
+    /** The same dial as on the gauges page. */
+    private void setLook(SharedPreferences stored) {
+        String style = GaugeFace.style(stored);
+        boolean drawn = !style.equals(GaugeFace.THEME);
+        boolean day = CarLook.isDay(getContext());
+        Typeface typeface = CarLook.typeface(getContext(), stored.getString("selectedFont", "segments"));
+        for (TextView text : new TextView[]{textSwTimer, textSeconds, textTimer}) {
+            text.setTypeface(typeface);
+        }
+        mStopwatch.setSpeedTextTypeface(typeface);
+        mFace.setDay(day);
+        mFace.setLook(style, GaugeFace.accent(getContext(), stored, day), typeface);
+        mFaceView.setVisibility(drawn ? View.VISIBLE : View.INVISIBLE);
+        for (View part : new View[]{mStopwatch, textSwTimer, textSeconds}) {
+            part.setVisibility(drawn ? View.INVISIBLE : View.VISIBLE);
+        }
     }
 
     private static String formatInterval(final long millis) {
@@ -261,10 +291,16 @@ public class StopwatchFragment extends CarFragment {
         textSwTimer.setText(String.format(Locale.US, "%02d:%02d", seconds / 3600, seconds / 60 % 60));
         textSeconds.setText(String.format(Locale.US, "%02d", seconds % 60));
         textTimer.setText(formatInterval(time));
+        mFace.setTexts(textSeconds.getText().toString(), textSwTimer.getText().toString());
         // Every call starts the movement again, so only when there is something to move.
         if (mNeedle != seconds % 60) {
             mNeedle = seconds % 60;
             mStopwatch.speedTo(mNeedle);
+            if (mNeedle == 0) {
+                // Not back over the whole minute.
+                mFace.jump(0);
+            }
+            mFace.show(mNeedle, 150);
         }
     }
 
@@ -310,6 +346,8 @@ public class StopwatchFragment extends CarFragment {
     public void onDestroyView() {
         Log.i(TAG, "onDestroyView");
         handler.removeCallbacks(runnable);
+        PreferenceManager.getDefaultSharedPreferences(getContext()).unregisterOnSharedPreferenceChangeListener(mLookListener);
+        mFace.clear();
         textTimer = null;
         mNeedle = -1;
         super.onDestroyView();

@@ -53,6 +53,8 @@ public class ReadingsViewFragment extends CarFragment {
     private ListView mList;
     private GridView mGrid;
     private boolean mOmitEmptyEntries;
+    /** The first line that was seen, for when the views are made again. */
+    private int mPlace;
 
     class HashMapAdapter extends BaseAdapter {
         private LinkedHashMap<String, Object> mData = new LinkedHashMap<>();
@@ -165,7 +167,6 @@ public class ReadingsViewFragment extends CarFragment {
         Log.i(TAG, "onCreateView");
         View rootView = inflater.inflate(R.layout.fragment_readings, container, false);
         mHandler = new Handler(Looper.getMainLooper());
-        adapter = new HashMapAdapter();
         mList = rootView.findViewById(R.id.lvItems);
         mGrid = rootView.findViewById(R.id.gvItems);
         // Nothing is drawn over the round corners.
@@ -178,6 +179,7 @@ public class ReadingsViewFragment extends CarFragment {
             for (AbsListView view : new AbsListView[]{mList, mGrid}) {
                 view.setAdapter(adapter);
                 view.setOnItemClickListener(listClickListener);
+                view.setSelection(mPlace);
             }
             chooseColumns(empty);
         });
@@ -197,6 +199,7 @@ public class ReadingsViewFragment extends CarFragment {
 
     @Override
     public void onDestroyView() {
+        mPlace = Math.max(mList.getFirstVisiblePosition(), mGrid.getFirstVisiblePosition());
         mList = null;
         mGrid = null;
         super.onDestroyView();

@@ -162,17 +162,40 @@ public class CarPageDataTest {
     public void aTyreCanHaveOnlyATemperatureOrOnlyTheWordOk() {
         mCar.put("tyreTemperatures.temperatureFrontLeft", 0f);
         mCar.put("tyrePressures.pressureRearRight", 0f);
+        mCar.put("tyrePressures.pressureFrontLeft", 23f);
         mCar.put("tyreStates.stateFrontRight", "OK");
         mCar.put("tyreStates.stateRearLeft", "something");
         Map<String, Map<String, Object>> tyres = (Map<String, Map<String, Object>>) shown("tyres");
         assertEquals(0.0, tyres.get("FL").get("temp"));
-        assertNull(tyres.get("FL").get("bar"));
-        assertEquals(0.0, tyres.get("RR").get("bar"));
+        assertEquals(2.3, tyres.get("FL").get("bar"));
+        assertEquals("flat, as another has pressure", 0.0, tyres.get("RR").get("bar"));
         assertEquals(false, tyres.get("FR").get("low"));
-        assertNull(tyres.get("RL").get("low"));
+        assertEquals(true, tyres.get("RL").get("low"));
         mCar.put("tyrePressures.pressureFrontRight", 19f);
         tyres = (Map<String, Map<String, Object>>) shown("tyres");
         assertNull("the pressures are compared instead", tyres.get("FR").get("low"));
+    }
+
+    /** What the Fabia sends: 0 for every tyre and no states. That is no flat tyre and no good one. */
+    @Test
+    @SuppressWarnings("unchecked")
+    public void zeroForEveryTyreIsNoAnswer() {
+        assertNull(shown("noTyreData"));
+        for (String place : new String[]{"FrontLeft", "FrontRight", "RearLeft", "RearRight"}) {
+            mCar.put("tyrePressures.pressure" + place, 0f);
+        }
+        mCar.put("tyreStates.stateFrontLeft", "noData");
+        assertEquals(true, shown("noTyreData"));
+        for (Map<String, Object> tyre : ((Map<String, Map<String, Object>>) shown("tyres")).values()) {
+            assertNull(tyre.get("bar"));
+            assertNull(tyre.get("low"));
+        }
+        mCar.put("tyreStates.stateFrontLeft", "OK");
+        assertNull(shown("noTyreData"));
+        mCar.put("tyreStates.stateFrontLeft", null);
+        mCar.put("tyrePressures.pressureRearLeft", 22f);
+        assertNull(shown("noTyreData"));
+        assertEquals(0.0, ((Map<String, Map<String, Object>>) shown("tyres")).get("FR").get("bar"));
     }
 
     @Test

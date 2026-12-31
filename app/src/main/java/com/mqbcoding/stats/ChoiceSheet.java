@@ -65,7 +65,14 @@ public class ChoiceSheet extends BottomSheetDialogFragment {
         RecyclerView list = view.findViewById(R.id.sheet_list);
         int columns = preference.getPickerStyle() == ChoicePreference.STYLE_IMAGES
                 ? Math.max(2, getResources().getConfiguration().screenWidthDp / 125) : 1;
-        list.setLayoutManager(new GridLayoutManager(requireContext(), columns));
+        GridLayoutManager grid = new GridLayoutManager(requireContext(), columns);
+        grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int position) {
+                return adapter.getItemViewType(position) == TYPE_HEADER ? columns : 1;
+            }
+        });
+        list.setLayoutManager(grid);
         if (columns > 1) {
             int side = Math.round(12 * getResources().getDisplayMetrics().density);
             list.setPadding(side, 0, side, list.getPaddingBottom());
@@ -159,6 +166,10 @@ public class ChoiceSheet extends BottomSheetDialogFragment {
             if (mPreference.getPickerStyle() != ChoicePreference.STYLE_CAR_DATA) {
                 int type = mPreference.getPickerStyle() == ChoicePreference.STYLE_IMAGES ? TYPE_TILE : TYPE_ROW;
                 for (int i = 0; i < entries.length; i++) {
+                    int heading = mPreference instanceof DialPreference ? ((DialPreference) mPreference).headingAt(i) : 0;
+                    if (heading != 0) {
+                        mItems.add(new Item(TYPE_HEADER, getString(heading), -1));
+                    }
                     mItems.add(new Item(type, entries[i].toString().trim(), i));
                 }
                 return;
@@ -221,15 +232,28 @@ public class ChoiceSheet extends BottomSheetDialogFragment {
 
             ImageView image = view.findViewById(R.id.choice_image);
             if (item.type == TYPE_TILE) {
+                boolean day = CarLook.isDay(view.getContext());
+                String choice = mPreference.getEntryValues()[item.index].toString();
+                image.setBackgroundColor(day ? CarLook.DAY_GROUND : 0xFF101012);
+                image.clearColorFilter();
                 // Round gauges are shown whole, backgrounds fill the tile.
-                image.setScaleType(mPreference.getKey().equals("selectedTheme")
-                        ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER_CROP);
-                if (mPreference.getKey().equals(GaugeFace.PREF_STYLE)) {
+                if (mPreference instanceof DialPreference) {
                     image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                    image.setImageDrawable(CarPreviewPreference.dial(view.getContext(), mPreference.getSharedPreferences(),
-                            mPreference.getEntryValues()[item.index].toString(), false));
+                    int picture = DialPreference.picture(view.getContext(), choice);
+                    if (picture == 0) {
+                        image.setImageDrawable(GaugeFace.sample(view.getContext(), mPreference.getSharedPreferences(), choice));
+                    } else {
+                        image.setImageResource(picture);
+                        image.setColorFilter(day ? CarLook.dayFilter() : null);
+                    }
                 } else {
-                    image.setImageResource(mImages[item.index]);
+                    image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    if (mImages[item.index] == 0) {
+                        image.setImageDrawable(CarLook.ground(view.getContext(), choice));
+                    } else {
+                        image.setImageResource(mImages[item.index]);
+                        image.setColorFilter(CarLook.lightened(view.getContext(), choice) ? CarLook.dayFilter() : null);
+                    }
                 }
                 ((MaterialCardView) view).setChecked(selected);
                 return;

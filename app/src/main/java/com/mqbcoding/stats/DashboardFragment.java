@@ -110,7 +110,6 @@ public class DashboardFragment extends CarFragment {
     private String androidClockFormat = "hh:mm a";
     private static final String[] SIDES = {"Left", "Center", "Right"};
     private static final String[] UNSET = {"exlap-batteryVoltage", "exlap-oilTemperature", "exlap-engineSpeed"};
-    private static final int COLD = 0xFF86C3FF;
     private static final int VALUES_DP = 116;
     private static final int VALUE_ROW_DP = 70;
     private static final int TITLE_STRIP_DP = 34;
@@ -123,6 +122,13 @@ public class DashboardFragment extends CarFragment {
 
     private ConstraintLayout mLayout;
     private boolean mTwoGauges;
+    /** Light or dark when the views were made. */
+    private boolean mDay;
+    private int mText, mQuiet, mCold, mAlert;
+    /** What stays when the views are made again, for example at the end of a tunnel. */
+    private final float[] mPeaks = {Float.NaN, Float.NaN, Float.NaN};
+    private final String[] mPeakOf = new String[3];
+    private final boolean[] mGraphOpen = new boolean[3];
     /** Gauges that the app draws itself, in the places of the dials. Not seen with the style of the theme. */
     private final GaugeFace[] mFaces = {new GaugeFace(), new GaugeFace(), new GaugeFace()};
     private ImageView[] mFaceViews;
@@ -348,9 +354,12 @@ public class DashboardFragment extends CarFragment {
         mGraphValueCenter = rootView.findViewById(R.id.graphValueCenter);
         mGraphValueRight = rootView.findViewById(R.id.graphValueRight);
 
-        mSpeedSeriesLeft = new LineGraphSeries<>();
-        mSpeedSeriesCenter = new LineGraphSeries<>();
-        mSpeedSeriesRight = new LineGraphSeries<>();
+        // The lines go on when the views are made again.
+        if (mSpeedSeriesLeft == null) {
+            mSpeedSeriesLeft = new LineGraphSeries<>();
+            mSpeedSeriesCenter = new LineGraphSeries<>();
+            mSpeedSeriesRight = new LineGraphSeries<>();
+        }
 
 
         //icons on the clocks
@@ -384,6 +393,10 @@ public class DashboardFragment extends CarFragment {
         mTitleIcon2 = rootView.findViewById(R.id.titleIcon2);
         mTitleIcon3 = rootView.findViewById(R.id.titleIcon3);
         mTitleIcon4 = rootView.findViewById(R.id.titleIcon4);
+        // White pictures without any text.
+        for (View icon : new View[]{mTitleIcon1, mTitleIcon2, mTitleIcon3, mTitleIcon4}) {
+            CarLook.lighten(icon, mDay);
+        }
         //labels at these text elements:
         mIconElement1 = rootView.findViewById(R.id.icon_Element1);
         mIconElement2 = rootView.findViewById(R.id.icon_Element2);
@@ -573,7 +586,7 @@ public class DashboardFragment extends CarFragment {
         }
     }
 
-    private static int number(SharedPreferences stored, String key, int usual) {
+    static int number(SharedPreferences stored, String key, int usual) {
         try {
             return Integer.parseInt(stored.getString(key, String.valueOf(usual)));
         } catch (NumberFormatException e) {
@@ -588,12 +601,20 @@ public class DashboardFragment extends CarFragment {
     /** Shows either the dials with the pictures of the theme or the ones that the app draws. */
     private void chooseStyle(SharedPreferences stored) {
         mStyle = GaugeFace.style(stored);
-        int accent = GaugeFace.accent(getContext(), stored);
+        int accent = GaugeFace.accent(getContext(), stored, mDay);
         Typeface typeface = CarLook.typeface(getContext(), stored.getString("selectedFont", "segments"));
         Speedometer[] dials = {mClockLeft, mClockCenter, mClockRight};
         TextView[] icons = {mIconClockL, mIconClockC, mIconClockR};
         View[] graphs = {mConstraintGraphLeft, mConstraintGraphCenter, mConstraintGraphRight};
+        View[] boxes = {mConstraintClockLeft, mConstraintClockCenter, mConstraintClockRight};
+        TextView[] names = {mTitleClockLeft, mTitleClockCenter, mTitleClockRight};
         for (int i = 0; i < mFaces.length; i++) {
+            boolean pictures = mDay && !drawn();
+            CarLook.lighten(boxes[i], pictures);
+            CarLook.lighten(icons[i], pictures);
+            // Inside the box it is turned round together with the dial.
+            names[i].setTextColor(pictures ? Color.WHITE : mText);
+            mFaces[i].setDay(mDay);
             mFaces[i].setLook(mStyle, accent, typeface);
             mFaces[i].setOptions(stored.getBoolean("maxMarksActive", false),
                     stored.getBoolean("maxValuesActive", false), stored.getBoolean("ticksActive", false));
@@ -603,8 +624,13 @@ public class DashboardFragment extends CarFragment {
                 graphs[i].setBackgroundResource(R.drawable.car_disc);
             } else {
                 TypedArray blank = getContext().obtainStyledAttributes(new int[]{R.attr.themedBlankDialBackground});
-                graphs[i].setBackgroundResource(blank.getResourceId(0, 0));
+                Drawable face = blank.getDrawable(0);
                 blank.recycle();
+                if (face != null && mDay) {
+                    face = face.mutate();
+                    face.setColorFilter(CarLook.dayFilter());
+                }
+                graphs[i].setBackground(face);
             }
             mFaceViews[i].setVisibility(drawn() ? View.VISIBLE : View.GONE);
             dials[i].setVisibility(drawn() ? View.INVISIBLE : View.VISIBLE);
@@ -938,9 +964,15 @@ public class DashboardFragment extends CarFragment {
     public View onCreateView(@NotNull LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
         Log.i(TAG, "onCreateView");
+        mDay = CarLook.isDay(getContext());
+        mText = CarLook.colour(getContext(), R.attr.carText);
+        mQuiet = mDay ? 0xFF465057 : 0xFFB9C0C6;
+        mCold = mDay ? 0xFF0B5CAD : 0xFF86C3FF;
+        mAlert = mDay ? 0xFFC92A1A : Color.RED;
         rootView = inflater.inflate(R.layout.fragment_dashboard, container, false);
         setupViews(rootView);
         onPreferencesChangeHandler();
+        comeBack();
 
         //Get preferences
         //set pressure dial to the wanted units
@@ -975,6 +1007,24 @@ public class DashboardFragment extends CarFragment {
         doUpdate();
 
         return rootView;
+    }
+
+    private void comeBack() {
+        String[] shown = {mClockLQuery, mClockCQuery, mClockRQuery};
+        View[] dials = {mConstraintClockLeft, mConstraintClockCenter, mConstraintClockRight};
+        View[] graphs = {mConstraintGraphLeft, mConstraintGraphCenter, mConstraintGraphRight};
+        TextView[] highest = {mTextMaxLeft, mTextMaxCenter, mTextMaxRight};
+        for (int i = 0; i < shown.length; i++) {
+            if (shown[i] != null && shown[i].equals(mPeakOf[i])) {
+                mFaces[i].setPeak(mPeaks[i]);
+            }
+            if (mGraphOpen[i]) {
+                graphs[i].setVisibility(View.VISIBLE);
+                // As after the change from dial to graph: every update makes the dial visible.
+                dials[i].setAlpha(0f);
+                highest[i].setVisibility(View.INVISIBLE);
+            }
+        }
     }
 
     private String getLabelClock (String queryClock ) {
@@ -1204,7 +1254,12 @@ public class DashboardFragment extends CarFragment {
         mClockCenter = null;
         mClockRight = null;
         mSteeringWheelAngle = null;
+        String[] shown = {mClockLQuery, mClockCQuery, mClockRQuery};
+        View[] graphs = {mConstraintGraphLeft, mConstraintGraphCenter, mConstraintGraphRight};
         for (int i = 0; i < mFaces.length; i++) {
+            mPeaks[i] = mFaces[i].peak();
+            mPeakOf[i] = shown[i];
+            mGraphOpen[i] = graphs[i].getVisibility() == View.VISIBLE;
             mFaces[i].clear();
             mFaceViews[i].setImageDrawable(null);
         }
@@ -1252,9 +1307,6 @@ public class DashboardFragment extends CarFragment {
         mGraphCenter = null;
         mGraphLeft = null;
         mGraphRight = null;
-        mSpeedSeriesCenter = null;
-        mSpeedSeriesLeft = null;
-        mSpeedSeriesRight = null;
         mConstraintClockLeft = null;
         mConstraintClockRight = null;
         mConstraintClockCenter = null;
@@ -1362,7 +1414,8 @@ public class DashboardFragment extends CarFragment {
                         mClockRight.setIndicatorLightColor(parsedColor);
                     }
 
-                    switch (selectedBackground) {
+                    // The plain ground of the day has no dots to colour.
+                    switch (mDay ? "" : selectedBackground) {
                         case "background_incar_dots":
                         case "background_incar_skoda2":
                             int resId = CarUtils.getDrawableId(getContext(), selectedBackground);
@@ -1395,7 +1448,7 @@ public class DashboardFragment extends CarFragment {
         //set element label/value to default value first
         label.setBackgroundResource(0);
         value.setVisibility(View.VISIBLE);
-        value.setTextColor(Color.WHITE);
+        value.setTextColor(mText);
         value.setText("-");
         label.setText("");
         String icon = "";
@@ -1695,7 +1748,7 @@ public class DashboardFragment extends CarFragment {
 
         // It grows four times a second, so moving every new piece would leave gaps.
         serie.setAnimated(false);
-        graph.setTitleColor(0xFFB9C0C6);
+        graph.setTitleColor(mQuiet);
         graph.setElevation(55);
         Viewport graphViewport = graph.getViewport();
         GridLabelRenderer gridLabelRenderer = graph.getGridLabelRenderer();
@@ -1709,8 +1762,8 @@ public class DashboardFragment extends CarFragment {
         graphViewport.setScrollable(false);
         gridLabelRenderer.setVerticalLabelsVisible(true);
         gridLabelRenderer.setHighlightZeroLines(false);
-        gridLabelRenderer.setGridColor(0x33FFFFFF);
-        gridLabelRenderer.setVerticalLabelsColor(0xFFB9C0C6);
+        gridLabelRenderer.setGridColor(CarLook.colour(getContext(), R.attr.carEdge));
+        gridLabelRenderer.setVerticalLabelsColor(mQuiet);
 
         gridLabelRenderer.setHorizontalLabelsVisible(false);
         gridLabelRenderer.setGridStyle(GridLabelRenderer.GridStyle.HORIZONTAL);
@@ -2066,6 +2119,10 @@ public class DashboardFragment extends CarFragment {
                 case "exlap":
                     query = query.substring(query.lastIndexOf('-') + 1);
                     clockValue = (Float) mLastMeasurements.get(query);
+                    if (query.startsWith("tyrePressures.")
+                            && CarPageData.tyreBar(mLastMeasurements, query) == null) {
+                        clockValue = null; // 0 for every tyre: the car does not measure them
+                    }
                     break;
                 default:  // the only other kind of query is the  "random" one.
                     clockValue = randFloat(0, 360);
@@ -2662,9 +2719,9 @@ public class DashboardFragment extends CarFragment {
                         value.setText(String.format(Locale.US, FORMAT_DEGREES, mTemperature));
                         if (mTemperature < 70) {
                             // Still cold, in the colour that the 3D page has for it.
-                            value.setTextColor(COLD);
+                            value.setTextColor(mCold);
                         } else {
-                            value.setTextColor(Color.WHITE);
+                            value.setTextColor(mText);
                         }
                     }
                     break;
@@ -2713,20 +2770,20 @@ public class DashboardFragment extends CarFragment {
                     String gearText = "-";
 
                     if (parkingBrake != null && parkingBrake) {
-                        value.setTextColor(Color.WHITE);
+                        value.setTextColor(mText);
                         gearText = "P";
                     } else if (reverseGear != null && reverseGear) {
-                        value.setTextColor(Color.WHITE);
+                        value.setTextColor(mText);
                         gearText = "R";
                     } else if (currentGear == null || currentGear.equals("0")) {
-                        value.setTextColor(Color.WHITE);
+                        value.setTextColor(mText);
                         gearText = "-";
                     } else if (currentGear != null && recommendedGear != null) {
                         if (recommendedGear.equals(currentGear) || recommendedGear.equals("NoRecommendation")) {
-                            value.setTextColor(Color.WHITE);
+                            value.setTextColor(mText);
                             gearText = convGear(currentGear);
                         } else if (!recommendedGear.equals(currentGear)) {
-                            value.setTextColor(Color.RED);
+                            value.setTextColor(mAlert);
                             gearText = (convGear(currentGear) + "▶" + convGear(recommendedGear));
                         }
                     }
@@ -2817,22 +2874,17 @@ public class DashboardFragment extends CarFragment {
                 case "tyreStates.stateRearLeft":
                 case "tyreStates.stateFrontRight":
                 case "tyreStates.stateFrontLeft":
-                    String tyreState = (String) mLastMeasurements.get(queryElement);
-                    if (tyreState != null) {
-                        value.setText(tyreState);
-                        //if (tyreState != "OK") value.setTextColor(Color.RED);
-                    }
+                    Boolean fine = CarPageData.tyreIsFine(mLastMeasurements.get(queryElement));
+                    value.setText(fine == null ? "-" : getString(fine ? R.string.car_tyre_ok : R.string.car_tyre_check));
+                    value.setTextColor(Boolean.FALSE.equals(fine) ? mAlert : mText);
                     break;
                 case "tyrePressures.pressureRearRight":
                 case "tyrePressures.pressureRearLeft":
                 case "tyrePressures.pressureFrontRight":
                 case "tyrePressures.pressureFrontLeft":
-                    Float tyrePressure = (Float) mLastMeasurements.get(queryElement);
-                    if (tyrePressure != null) {
-                        tyrePressure = tyrePressure / 10; // value in bar
-                        tyrePressure = tyrePressure * pressureFactor; // convert to psi if needed.
-                        value.setText(String.format(Locale.US, FORMAT_DECIMALS_WITH_UNIT, tyrePressure, pressureUnit));
-                    }
+                    Double bar = CarPageData.tyreBar(mLastMeasurements, queryElement);
+                    value.setText(bar == null ? "-"
+                            : String.format(Locale.US, FORMAT_DECIMALS_WITH_UNIT, bar * pressureFactor, pressureUnit));
                     break;
                 case "tyreTemperatures.temperatureRearRight":
                 case "tyreTemperatures.temperatureRearLeft":

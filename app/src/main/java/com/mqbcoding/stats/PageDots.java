@@ -10,7 +10,7 @@ import android.widget.LinearLayout;
 
 /**
  * One dot for each page. They can be tapped and chosen with a rotary knob, for cars that do not
- * pass on swipes. The dark band keeps them visible on a light background.
+ * pass on swipes. The band keeps them visible on every background.
  */
 public class PageDots extends LinearLayout {
     interface Listener {
@@ -26,6 +26,7 @@ public class PageDots extends LinearLayout {
     private final float mDensity = getResources().getDisplayMetrics().density;
     private Listener mListener;
     private boolean mLow;
+    private boolean mDay;
 
     public PageDots(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -56,6 +57,15 @@ public class PageDots extends LinearLayout {
     /** The 3D page has readings where the dots are on other pages, and only a narrow strip below them. */
     void setLow(boolean low) {
         mLow = low;
+        drawAgain();
+    }
+
+    void setDay(boolean day) {
+        mDay = day;
+        drawAgain();
+    }
+
+    private void drawAgain() {
         invalidate();
         for (int i = 0; i < getChildCount(); i++) {
             getChildAt(i).invalidate();
@@ -70,7 +80,7 @@ public class PageDots extends LinearLayout {
     protected void onDraw(Canvas canvas) {
         float half = (mLow ? 10 : 16) * mDensity;
         float middle = middle();
-        mPaint.setColor(0xCC16161A);
+        mPaint.setColor(mDay ? 0xE6FFFFFF : 0xCC16161A);
         canvas.drawRoundRect(4 * mDensity, middle - half, getWidth() - 4 * mDensity, middle + half, half, half, mPaint);
     }
 
@@ -98,17 +108,17 @@ public class PageDots extends LinearLayout {
             float y = middle();
             if (isPressed()) {
                 mPaint.setStyle(Paint.Style.FILL);
-                mPaint.setColor(0xFF6A6E78);
+                mPaint.setColor(mDay ? 0xFFB4BEC5 : 0xFF6A6E78);
                 canvas.drawCircle(x, y, (mLow ? 10 : 16) * mDensity, mPaint);
             }
             if (isFocused()) {
                 mPaint.setStyle(Paint.Style.STROKE);
                 mPaint.setStrokeWidth((mLow ? 2 : 3) * mDensity);
-                mPaint.setColor(0xFFFFFFFF);
+                mPaint.setColor(mDay ? 0xFF14181B : 0xFFFFFFFF);
                 canvas.drawCircle(x, y, (mLow ? 9 : 14) * mDensity, mPaint);
             }
             mPaint.setStyle(Paint.Style.FILL);
-            mPaint.setColor(isSelected() ? 0xFFFFFFFF : 0xFFA6A6AE);
+            mPaint.setColor(isSelected() ? (mDay ? 0xFF14181B : 0xFFFFFFFF) : (mDay ? 0xFF77828A : 0xFFA6A6AE));
             canvas.drawCircle(x, y, (isSelected() ? (mLow ? 6 : 7) : 4.5f) * mDensity, mPaint);
         }
     }

@@ -1,4 +1,4 @@
-# Reviving Performance Monitor (0.96.0)
+# Reviving Performance Monitor (0.99.0)
 
 ## Why it stopped working
 
@@ -6,6 +6,7 @@
    installed copy was not recorded as coming from Google Play, and the phone log showed
    `CAR.VALIDATOR: Package DENIED; failed all other checks`. After the same APK was reinstalled
    with Google Play recorded as the installer, the denials stopped and the app was listed again.
+   That was not enough for the real car, see [Install](#install).
 2. **Crash on opening in the car.** The installed copy came from AAAD, which had changed the
    package name to `com.mqbcoding.stats.aaad_…`. The resources inside still belong to
    `com.mqbcoding.stats`, so looking icons up with `getPackageName()` found nothing, and
@@ -49,17 +50,72 @@ fits a free-form gauge dashboard.
 - Known and left alone: the last RPM alert is saved as `engineSpeedESWarn` but read as
   `engineSpeedESWarm` in `EngineSpeedMonitor.kt`, so changing it has no effect.
 
-### Gauge styles and polished car pages (after 0.96.0)
+### Light and dark, neon and tyres (0.97.0)
+
+- The car pages follow Android Auto's light and dark. `MainCarActivity` gets the change in
+  `onConfigurationChanged` and puts `CarDay` or `CarNight` (`styles.xml`) on top of the theme
+  (`CarLook.wear`). The log says `Android Auto is light` or `dark`. Colours in the car layouts must be
+  `?attr/car…`, because resource folders such as `values-night` do not follow the car.
+- By day a picture background is drawn with light and dark exchanged (`CarLook.ground`), except for the beetle, which is
+  light itself. The drawn ones have a light version of their own. The theme
+  dials are pictures for the dark, so they are drawn with light and dark exchanged (`CarLook.lighten`).
+- The Skoda vRS dials and stopwatch no longer have the glass band across the top, and their ring is even.
+- A change keeps the page, open graphs and highest values. The 3D page only changes its colours.
+- The 3D car has one view for driving and standing. It used to have three, and changed when the car stopped.
+- A soft shade lies under the car. Style > 3D car has neon lights (`car3dNeon`, off) and their
+  colour (`car3dNeonColour`).
+- Tyres show "OK" or "Check". This car sends 0 for all four pressures and no `tyreStates`, so it has
+  nothing to judge them by, and the page says "No tyre data from the car". The car's own list calls the
+  values actual pressures, not lost pressure. Next to other pressures, 0 is a flat tyre.
+
+### One list of dials (0.99.0)
+
+- Style > Look has Dial style, Dial colour (only for dials that can have one), Background, Font, and Light and dark.
+- `DialPreference` is the one list. It stores nothing itself: a picture dial is `gaugeStyle` = `theme` with its name in
+  `selectedTheme`, a drawn one is `gaugeStyle` alone. Choices from before are kept. The "Test" theme is not in the list.
+- `carLight` is `auto` (default, follows Android Auto), `dark` or `light`. `CarLook.isDay` reads it, so every page and the
+  preview follow. On automatic, the preview follows the phone.
+- The stopwatch has the chosen dial too (`GaugeFace.setRound`).
+
+### One tab for what, one for how (0.98.0)
+
+- Phone tabs: Content (`settings_content.xml`, what the car shows), Style (`settings_style.xml`, how it
+  looks), Alerts and More. No setting changed its name or its stored value.
+- `CarPreview` is a small picture of the gauges in the app bar. It stays while the list scrolls, for Content
+  with the names of the data and for Style with made-up numbers. A tap opens the picker for that gauge, or
+  for the dial. On a phone on its side it scrolls away.
+- The switches for a 3D car that moves the wrong way are in More.
+
+### Drawn backgrounds (0.97.0)
+
+- `GroundArt` draws ten backgrounds: carbon weave, brushed metal, quilted leather, grille mesh, racing green,
+  racing red, racing stripes, mountain dusk, contour map and aurora. Each has a light version for the day,
+  where the pictures give way to a plain ground. A test keeps the contrast with the text at 7 or more.
+- For one more, add it to `GroundArt.NAMES` and `paint`, and to `backgrounds`, `backgroundstrings` and (as
+  `@null`) `thumbs_backgrounds` in `arrays.xml`.
+- They are behind the gauges, stopwatch and readings. The 3D page has its own ground.
+
+### Dials of other makes, and the same dial on the 3D page (0.97.0)
+
+- `BrandDial` has the colours and shapes of the eight dials, for the dark and for the light. They are only
+  in the manner of those makes: no badges. `GaugeFace.drawBrand` draws them. For one more, add it there, to
+  `BrandDial.of` and to `gaugeStyleEntries` and `gaugeStyleValues` in `settings_strings.xml`.
+- `DriveDial` lies over the 3D page and is the dial chosen for the gauges, with its font, colour, high
+  visibility and numbers. The pointer is the engine speed up to `gaugeRpmMax`, the number is the speed and
+  the gear is below. The page leaves its own dial out (option `ownDial`) and calls `Android.dial(shown)`
+  when the car starts to drive or stops.
+
+### Gauge styles and polished car pages (0.97.0)
 
 New settings on the phone. Every default keeps the look of 0.96.0.
 
 | Where | Setting | Key |
 | --- | --- | --- |
-| Gauges > Gauge style | Style: theme dial, arc, segments, needle, bar, digital | `gaugeStyle` |
-| | Colour, for the drawn styles only | `gaugeColour` |
-| | Speed and RPM go up to | `gaugeSpeedMax`, `gaugeRpmMax` |
-| Appearance > Car pages | Opens with | `firstPage` |
-| | Stats in two columns | `statsTwoColumns` |
+| Style > Look | Dial style: the picture dials (themes), arc, segments, needle, bar, digital, and dials in the manner of Ferrari, Porsche, Lamborghini, Mercedes-AMG, Bentley, Alfa Romeo, McLaren and Honda Type R | `gaugeStyle` |
+| | Colour, for arc, segments, needle, bar and digital only | `gaugeColour` |
+| Content > Scale and highest values | Speed and RPM go up to | `gaugeSpeedMax`, `gaugeRpmMax` |
+| Content > Car pages | Opens with | `firstPage` |
+| Style > Car pages | Stats in two columns | `statsTwoColumns` |
 
 - The only layouts are 3 and 2 gauges. Both use the same stored choices, so everything except the centre
   gauge is the same setting. To add a style, extend `GaugeFace` and the `gaugeStyle` arrays in
@@ -83,10 +139,10 @@ The car screen starts with a new page. The order is 3D car, Gauges, Stats, Stopw
 - `assets/live-car.html` draws it with WebGL in a WebView (`Car3dFragment`). It is one file with the
   model and three.js inside. Network, file and content access are off, and the page can only call
   `ready`, `failed` and `viewChanged`.
-- Drag on the car to turn it, or anywhere else to change pages. The view is remembered.
+- Drag on the car to turn it, or anywhere else to change pages. The view is remembered, and stays when the car stops.
 - It stops while another page is open. If WebGL is missing or the renderer stops, a message is shown
   and the other pages go on. Opening the page again tries again.
-- Phone: Appearance > 3D car has the number plate, the country and what is shown. They are kept in the
+- Phone: Style > 3D car has the number plate and the country, Content has what is shown. They are kept in the
   app's settings, which Android's own backup can include, as before.
 - The log has one line 30 seconds after the page opens: `Car3dFragment: 3D page: {"fps":…}`.
 - `CarPageData` turns car data into what the page shows. Only values whose meaning is known from the
@@ -98,7 +154,6 @@ The car screen starts with a new page. The order is 3D car, Gauges, Stats, Stopw
 
 | Not used | Why |
 | --- | --- |
-| `tyreStates.*` other than `OK` | Possible words not known. Low tyres are found by comparing pressures |
 | `lightState_front`, `lightState_rear` | Only the names are known. `displayNightDesign` switches the lights |
 | Hazard lights | Only off, left and right are documented for `blinkingState` |
 
@@ -107,7 +162,7 @@ The car screen starts with a new page. The order is 3D car, Gauges, Stats, Stopw
   accelerator as 0 to 1 and brake pressure as 0 to 100, as the gauges do. The log line
   `Units named by the car:` says what the car calls them.
 - **Check the directions in the car:** the dot should go right in a left bend and down when speeding up.
-  If not, Appearance has switches under "If something moves the wrong way".
+  If not, More has switches under "If the 3D car moves the wrong way".
 - `wheelAngle` is taken as positive to the left, as the gauge and the dashboard do. A variable name in
   `WheelStateMonitor` suggests the opposite. **Check in the car: the front wheels must turn the same
   way as the real ones.**
@@ -166,8 +221,26 @@ Android 8 and later.
 ## Install
 
 1. Keep the VAG service installed.
-2. Install the APK with Google Play recorded as the installer. An ordinary install is expected to
-   leave the app out of the Android Auto launcher.
+2. Install the release APK through the phone's own installer, with Google Play recorded as the
+   source. Unlock the phone, connect it by USB and run this from the repository folder, with `adb`
+   on the PATH:
+
+       N=performance-monitor.apk
+       adb push app/build/outputs/apk/release/app-release.apk /sdcard/Download/$N
+       adb shell content call --uri content://media --method scan_file --arg /storage/emulated/0/Download/$N
+       ID=$(adb shell "content query --uri content://media/external/file --projection _id --where \"_display_name='$N'\"" | sed -n 's/.*_id=\([0-9]*\).*/\1/p' | head -1)
+       adb shell am start -a android.intent.action.INSTALL_PACKAGE -d content://media/external/file/$ID -t application/vnd.android.package-archive --grant-read-uri-permission --es android.intent.extra.INSTALLER_PACKAGE_NAME com.android.vending
+
+   Tap Install or Update on the phone, then check the record:
+
+       adb shell dumpsys package com.mqbcoding.stats | grep -E "installerPackageName|initiatingPackageName"
+
+   `installerPackageName` must be `com.android.vending`, and `initiatingPackageName` must be
+   `com.google.android.packageinstaller`. Then delete the APK from Downloads.
+
+   **Do not use `adb install` for the car**, not even with `-i com.android.vending`. It records
+   `com.android.shell` as the initiator, and Android Auto 18.3 then blocks the app. A later
+   `adb install` also undoes a good record.
 3. If Play Protect blocks it, stop and note the exact text.
 4. Open Performance Monitor on the phone and answer the permission questions, including the car data
    one. Gauge settings start at their defaults, because this is a different app from the AAAD copy.
@@ -184,6 +257,8 @@ Android 8 and later.
 | Car: engine running, a few minutes | Values change |
 | Car: swipe left and right beside the car, tap the dots | 3D car, Gauges, Stats, Stopwatch, and round again |
 | Car: drag on the 3D car | It turns, and the page stays |
+| Car: stop after driving | The view of the 3D car stays |
+| Car: Android Auto changes to light or dark | Every page follows |
 | Car: steer left and right, indicate, brake, reverse | The 3D car does the same |
 | Car: swipe in from the left edge | No side menu opens |
 | Car: unplug and plug in again | Dashboard and data come back |
@@ -212,6 +287,8 @@ differed between runs (1 or 0.75 of the screenshot's coordinates), so try one ta
 
 ## Troubleshooting
 
+- **Only "No new messages" in the car:** Android Auto has blocked the app's own screen and opened it as
+  a messaging app instead. Install it again as described under Install.
 - **Not listed in Android Auto:** look for `CAR.VALIDATOR` lines. `DENIED` means the install record.
 - **Crash:** see the `AndroidRuntime` lines, or `crashlog_*.log` in the log folder above.
 - **Dashboard opens but shows no data:** open the VAG service's app info. A force-stopped service
@@ -222,10 +299,11 @@ differed between runs (1 or 0.75 of the screenshot's coordinates), so try one ta
 Uninstall `com.mqbcoding.stats`. The AAAD copy is a separate app and stays. For the original source:
 `git switch master`.
 
-## Not verified without the car
+## Tested in the car
 
-- The car showing the app. On the phone, Android Auto lists it in Customize launcher.
-- The dashboard drawing on the real head unit. It does draw in the Desktop Head Unit.
-- Real finger swipes and the knob on the head unit, and that no side menu opens from the edge.
-- The 3D page with live data: directions of steering, indicators, lights, and which values the car sends.
-- Live data from the VAG service. The last car test crashed before any arrived.
+After the reinstall through the phone's installer, the app opened in the car and everything was
+reported working (December 2026, version 0.96.0, Android Auto 18.3). These were not reported one by one:
+
+- The knob on the head unit, and that no side menu opens from the edge.
+- The 3D page: directions of steering, G-force, indicators and lights, which values the car sends, and
+  the frame rate on the head unit.

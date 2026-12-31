@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dial, the ray and the face of layout_dashboard_gauges, for the 3D page. Only the number differs:
+     it is written by GaugeFace, because it is not what the pointer shows. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <com.github.anastr.speedviewlib.SpeedView
+        android:id="@+id/drive_dial"
+        style="@style/AppTheme.Car.Speedometer"
+        android:layout_width="275dp"
+        android:layout_height="275dp"
+        android:background="?attr/themedDialBackground"
+        android:elevation="0dp"
+        android:padding="25dp"
+        app:sv_speedTextColor="@android:color/transparent"
+        app:sv_textColor="@android:color/transparent"
+        app:sv_unit=""
+        app:sv_unitTextColor="@android:color/transparent" />
+
+    <com.github.anastr.speedviewlib.RaySpeedometer
+        android:id="@+id/drive_ray"
+        android:layout_width="275dp"
+        android:layout_height="275dp"
+        android:padding="40dp"
+        app:sv_backgroundCircleColor="@android:color/transparent"
+        app:sv_degreeBetweenMark="1"
+        app:sv_highSpeedColor="@color/highspeed"
+        app:sv_indicatorColor="@android:color/transparent"
+        app:sv_indicatorLightColor="@android:color/transparent"
+        app:sv_lowSpeedColor="?attr/themedNeedleColor"
+        app:sv_markColor="@android:color/transparent"
+        app:sv_markWidth="5dp"
+        app:sv_mediumSpeedColor="?attr/themedNeedleColor"
+        app:sv_rayColor="@android:color/transparent"
+        app:sv_speedBackgroundColor="@android:color/transparent"
+        app:sv_speedTextColor="@android:color/transparent"
+        app:sv_speedometerWidth="20dp"
+        app:sv_textColor="@android:color/transparent"
+        app:sv_unitTextColor="@android:color/transparent"
+        app:sv_withEffects="false"
+        app:sv_withTremble="false" />
+
+    <ImageView
+        android:id="@+id/drive_face"
+        android:layout_width="275dp"
+        android:layout_height="275dp"
+        android:importantForAccessibility="no" />
+</merge>

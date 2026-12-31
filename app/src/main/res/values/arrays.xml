@@ -649,6 +649,17 @@
     </string-array>
 
     <array name="backgroundstrings">
+        <!-- The first ten are drawn by GroundArt and have no picture. -->
+        <item>@string/ui_ground_carbon</item>
+        <item>@string/ui_ground_metal</item>
+        <item>@string/ui_ground_quilt</item>
+        <item>@string/ui_ground_mesh</item>
+        <item>@string/ui_ground_green</item>
+        <item>@string/ui_ground_red</item>
+        <item>@string/ui_ground_stripes</item>
+        <item>@string/ui_ground_dusk</item>
+        <item>@string/ui_ground_contour</item>
+        <item>@string/ui_ground_aurora</item>
         <item>@string/bg_vw</item>
         <item>@string/bg_vw2</item>
         <item>@string/bg_vw3</item>
@@ -674,6 +685,16 @@
     </array>
 
     <array name="backgrounds">
+        <item>ground_carbon</item>
+        <item>ground_metal</item>
+        <item>ground_quilt</item>
+        <item>ground_mesh</item>
+        <item>ground_green</item>
+        <item>ground_red</item>
+        <item>ground_stripes</item>
+        <item>ground_dusk</item>
+        <item>ground_contour</item>
+        <item>ground_aurora</item>
         <item>background_incar_vw</item>
         <item>background_incar_vw2</item>
         <item>background_incar_vw3</item>
@@ -699,6 +720,16 @@
 
 
     <array name="thumbs_backgrounds">
+        <item>@null</item>
+        <item>@null</item>
+        <item>@null</item>
+        <item>@null</item>
+        <item>@null</item>
+        <item>@null</item>
+        <item>@null</item>
+        <item>@null</item>
+        <item>@null</item>
+        <item>@null</item>
         <item>@drawable/thumb_background_incar_vw</item>
         <item>@drawable/thumb_background_incar_vw2</item>
         <item>@drawable/thumb_background_incar_vw3</item>

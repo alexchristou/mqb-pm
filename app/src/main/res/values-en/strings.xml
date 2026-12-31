@@ -16,7 +16,6 @@
     <string name="activity_main_title">Performance Monitor</string>
 
     <string name="pref_resettoapply">Apply settings by reconnecting phone to Android Auto.</string>
-    <string name="pref_appearance">Appearance</string>
     <string name="pref_highvis">High visibility dials</string>
     <string name="pref_theme">Theme</string>
     <string name="pref_highlow">Highest/lowest values</string>

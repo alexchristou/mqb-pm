@@ -27,7 +27,7 @@ import java.util.Map;
 /** Draws the car layouts with the car themes, the way the Android Auto SDK creates them. */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = 35, application = android.app.Application.class, qualifiers = "w800dp-h480dp-land-mdpi")
+@Config(sdk = 35, application = android.app.Application.class, qualifiers = "w800dp-h480dp-land-night-mdpi")
 public class CarScreensTest {
     // Android Auto keeps the rest of an 800x480 screen for its own bar.
     private static final int WIDTH = 800;
@@ -37,6 +37,7 @@ public class CarScreensTest {
         // MainCarActivity starts with GTI and puts the chosen theme on top.
         Context context = new ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme_VolkswagenGTI);
         context.getTheme().applyStyle(CarLook.themeStyle(theme), true);
+        CarLook.wear(context);
         LayoutInflater inflater = LayoutInflater.from(context);
         FrameLayout container = (FrameLayout) inflater.inflate(R.layout.activity_car_main, null);
         inflater.inflate(layout, container.findViewById(R.id.fragment_container), true);
@@ -74,6 +75,9 @@ public class CarScreensTest {
     public void noBackgroundHasTheLine() {
         Context context = RuntimeEnvironment.getApplication();
         for (String name : context.getResources().getStringArray(R.array.backgrounds)) {
+            if (GroundArt.NAMES.contains(name)) {
+                continue;
+            }
             android.graphics.Bitmap picture = ((android.graphics.drawable.BitmapDrawable)
                     CarLook.background(context, name)).getBitmap();
             for (int y = 1; y < 40; y++) {
@@ -87,6 +91,36 @@ public class CarScreensTest {
                         here - Math.max(above, below) < 200 * 25);
             }
         }
+    }
+
+    /** White text is read on every drawn ground in the dark, and black text on it by day, on narrow and wide screens. */
+    @Test
+    public void drawnGroundsCarryTheText() throws Exception {
+        java.util.List<String> offered = java.util.Arrays.asList(
+                RuntimeEnvironment.getApplication().getResources().getStringArray(R.array.backgrounds));
+        java.util.List<String> weak = new java.util.ArrayList<>();
+        for (String name : GroundArt.NAMES) {
+            assertTrue(name, offered.contains(name));
+            for (boolean day : new boolean[]{false, true}) {
+                for (int[] size : new int[][]{{800, 480}, {1280, 480}}) {
+                    android.graphics.Bitmap picture = android.graphics.Bitmap.createBitmap(size[0], size[1], android.graphics.Bitmap.Config.ARGB_8888);
+                    GroundArt ground = GroundArt.of(name, day);
+                    ground.setBounds(0, 0, size[0], size[1]);
+                    ground.draw(new android.graphics.Canvas(picture));
+                    double worst = 21;
+                    for (int y = 0; y < size[1]; y += 3) {
+                        for (int x = 0; x < size[0]; x += 3) {
+                            worst = Math.min(worst, androidx.core.graphics.ColorUtils.calculateContrast(
+                                    day ? 0xFF14181B : 0xFFFFFFFF, picture.getPixel(x, y)));
+                        }
+                    }
+                    if (worst < 7) {
+                        weak.add(name + (day ? " day " : " night ") + worst);
+                    }
+                }
+            }
+        }
+        assertTrue(weak.toString(), weak.isEmpty());
     }
 
     @Test

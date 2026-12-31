@@ -45,7 +45,7 @@ import java.util.List;
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = 35, application = android.app.Application.class, qualifiers = "w800dp-h480dp-land-mdpi")
+@Config(sdk = 35, application = android.app.Application.class, qualifiers = "w800dp-h480dp-land-night-mdpi")
 public class CarHostTest {
     private static final String[] TAGS = {"car", "dashboard", "readings", "stopwatch"};
 
@@ -115,6 +115,7 @@ public class CarHostTest {
     private void start(Parcelable state) {
         mContext = new ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme_VolkswagenGTI);
         mContext.getTheme().applyStyle(CarLook.themeStyle(mStored.getString("selectedTheme", "")), true);
+        CarLook.wear(mContext);
         mWindow = (FrameLayout) LayoutInflater.from(mContext).inflate(R.layout.activity_car_main, null);
         // Animations only run in a window.
         mActivity = Robolectric.buildActivity(android.app.Activity.class);
@@ -515,10 +516,10 @@ public class CarHostTest {
         open(CarPages.CAR);
         assertTrue(car().isResumed());
         assertEquals("the same one", web, web());
-        org.robolectric.shadows.ShadowWebView before = shadow();
         mPages.redraw();
         settle();
-        assertTrue(before.wasDestroyCalled());
+        assertEquals("only its colours change", web, web());
+        assertFalse(shadow().wasDestroyCalled());
     }
 
     @Test
@@ -551,15 +552,89 @@ public class CarHostTest {
     public void theViewIsKeptAndSentBack() throws Exception {
         start(null);
         page("ready");
-        page("viewChanged", "{\"park\":[30,5]}");
-        assertEquals(30, Car3dFragment.options(mStored).getJSONObject("view").getJSONArray("park").getInt(0));
+        page("viewChanged", "{\"view\":[30,5]}");
+        assertEquals(30, Car3dFragment.options(mStored, false).getJSONObject("view").getJSONArray("view").getInt(0));
         mStored.edit().putString("car3dView", "nonsense").commit();
-        assertFalse(Car3dFragment.options(mStored).has("view"));
+        assertFalse(Car3dFragment.options(mStored, false).has("view"));
         mStored.edit().putString("car3dPlate", " \"); alert(1); (\" ").putBoolean("car3dLights", false).commit();
-        assertEquals("\"); alert(1)", Car3dFragment.options(mStored).getString("plate"));
-        assertTrue(Car3dFragment.options(mStored).toString().contains("\\\""));
-        assertFalse(Car3dFragment.options(mStored).getBoolean("lights"));
-        assertTrue(Car3dFragment.options(mStored).getBoolean("tyres"));
+        assertEquals("\"); alert(1)", Car3dFragment.options(mStored, false).getString("plate"));
+        assertTrue(Car3dFragment.options(mStored, false).toString().contains("\\\""));
+        assertFalse(Car3dFragment.options(mStored, false).getBoolean("lights"));
+        assertTrue(Car3dFragment.options(mStored, false).getBoolean("tyres"));
+    }
+
+    @Test
+    public void theNeonColourIsSentOnlyWhenItIsOn() {
+        assertTrue(Car3dFragment.options(mStored, true).optBoolean("day"));
+        assertTrue("sent as nothing", Car3dFragment.options(mStored, false).isNull("neon"));
+        mStored.edit().putBoolean("car3dNeon", true).commit();
+        assertEquals("#2F7BFF", Car3dFragment.options(mStored, false).optString("neon"));
+        mStored.edit().putInt("car3dNeonColour", 0xFFFF3DB8).commit();
+        assertEquals("#FF3DB8", Car3dFragment.options(mStored, false).optString("neon"));
+    }
+
+    /** Android Auto changes to light and back while a gauge is shown as a graph. */
+    @Test
+    public void lightAndDarkKeepEverythingInPlace() throws Exception {
+        start(null);
+        android.webkit.WebView web = web();
+        open(CarPages.GAUGES);
+        sample();
+        View graph = mWindow.findViewById(R.id.constraintGraphLeft);
+        assertEquals(View.INVISIBLE, graph.getVisibility());
+        tap(where(R.id.constraintClockLeft).centerX(), where(R.id.constraintClockLeft).centerY());
+        assertEquals(View.VISIBLE, graph.getVisibility());
+        int dark = ((android.widget.TextView) mWindow.findViewById(R.id.value_Element1)).getCurrentTextColor();
+        for (boolean day : new boolean[]{true, false}) {
+            light(day);
+            isOpen(CarPages.GAUGES);
+            assertTrue("another view", graph != mWindow.findViewById(R.id.constraintGraphLeft));
+            graph = mWindow.findViewById(R.id.constraintGraphLeft);
+            assertEquals(View.VISIBLE, graph.getVisibility());
+            assertEquals(0f, mWindow.findViewById(R.id.constraintClockLeft).getAlpha(), 0f);
+            int text = ((android.widget.TextView) mWindow.findViewById(R.id.value_Element1)).getCurrentTextColor();
+            assertEquals(day, text != dark);
+            assertEquals(web, web());
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void light(boolean day) {
+        android.content.res.Configuration now =
+                new android.content.res.Configuration(mContext.getResources().getConfiguration());
+        now.uiMode = now.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK
+                | (day ? android.content.res.Configuration.UI_MODE_NIGHT_NO : android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        mContext.getResources().updateConfiguration(now, mContext.getResources().getDisplayMetrics());
+        CarLook.wear(mContext);
+        mPages.redraw();
+        mWindow.setBackground(CarLook.ground(mContext, mStored.getString("selectedBackground", "")));
+        settle();
+    }
+
+    /** All pages by day, with a drawn dial and with the dials of the themes. */
+    @Test
+    public void picturesByDay() throws Exception {
+        mStored.edit().putString("selectedView1_1", "batteryVoltage").putString("selectedView2_1", "coolantTemperature")
+                .putString("selectedView3_1", "outsideTemperature").putString("selectedView4_1", "tankLevelPrimary").commit();
+        start(null);
+        light(true);
+        open(CarPages.GAUGES);
+        ((android.widget.TextView) mWindow.findViewById(R.id.textTitleElementLeft)).setText("Example street, Town");
+        mWindow.findViewById(R.id.titleIcon2).setVisibility(View.VISIBLE);
+        for (String style : new String[]{"arc", "theme"}) {
+            mStored.edit().putString("gaugeStyle", style).commit();
+            settle();
+            sample();
+            Screens.save("day-gauges-" + style, mWindow);
+        }
+        tap(where(R.id.constraintClockLeft).centerX(), where(R.id.constraintClockLeft).centerY());
+        Screens.save("day-graph", mWindow);
+        open(CarPages.STATS);
+        fillStats();
+        Screens.save("day-stats", mWindow);
+        open(CarPages.STOPWATCH);
+        dot(2).setPressed(true);
+        Screens.save("day-stopwatch", mWindow);
     }
 
     @Test
@@ -570,9 +645,9 @@ public class CarHostTest {
                 {"kw", "selectPowerUnit", "true"}};
         for (String[] item : switches) {
             boolean usual = Boolean.parseBoolean(item[2]);
-            assertEquals(item[0], usual, Car3dFragment.options(mStored).getBoolean(item[0]));
+            assertEquals(item[0], usual, Car3dFragment.options(mStored, false).getBoolean(item[0]));
             mStored.edit().putBoolean(item[1], !usual).commit();
-            assertEquals(item[0], !usual, Car3dFragment.options(mStored).getBoolean(item[0]));
+            assertEquals(item[0], !usual, Car3dFragment.options(mStored, false).getBoolean(item[0]));
         }
     }
 
@@ -933,6 +1008,185 @@ public class CarHostTest {
                 mFragments.dispatchDestroy();
             }
         }
+    }
+
+    private static final String[] BRANDS = {"ferrari", "porsche", "lamborghini", "amg", "bentley", "alfa", "mclaren", "typer"};
+
+    /** All of them in both layouts, by night and by day, with a scale, a direction and no value at all. */
+    @Test
+    public void theDialsOfOtherMakesAreDrawn() throws Exception {
+        values(FOUR);
+        start(null);
+        open(CarPages.GAUGES);
+        for (boolean day : new boolean[]{false, true}) {
+            light(day);
+            for (String style : BRANDS) {
+                mStored.edit().putString("gaugeStyle", style).putBoolean("threeGauges", true).commit();
+                settle();
+                sample();
+                assertEquals(speed(R.id.dial_Left), face(R.id.face_Left).value(), 0.1f);
+                assertFalse(mWindow.findViewById(R.id.dial_Left).isShown());
+                Screens.save("brand-" + style + (day ? "-day" : "-night"), mWindow);
+            }
+            mStored.edit().putBoolean("threeGauges", false).commit();
+            settle();
+            Screens.save("brand-two" + (day ? "-day" : "-night"), mWindow);
+        }
+        mStored.edit().putString("gaugeStyle", "bentley").putBoolean("threeGauges", true).putBoolean("maxValuesActive", true)
+                .putBoolean("maxMarksActive", true).putString("selectedClockLeft1", "exlap-Nav_Heading")
+                .putString("selectedClockCenter1", "exlap-vehicleSpeed").putString("selectedClockRight1", "exlap-yawRate").commit();
+        light(false);
+        measured().put("Nav_Heading", 225f);
+        measured().put("vehicleSpeed", 280f);
+        refresh();
+        Screens.save("brand-unusual", mWindow);
+    }
+
+    /** Every drawn background behind the gauges, with the dials of the theme and drawn ones. */
+    @Test
+    public void theDrawnBackgroundsAreBehindTheGauges() throws Exception {
+        values(FOUR);
+        start(null);
+        open(CarPages.GAUGES);
+        for (boolean day : new boolean[]{false, true}) {
+            for (int i = 0; i < GroundArt.NAMES.size(); i++) {
+                String name = GroundArt.NAMES.get(i);
+                mStored.edit().putString("selectedBackground", name).putString("gaugeStyle", i % 2 == 0 ? "theme" : BRANDS[i / 2]).commit();
+                light(day);
+                sample();
+                assertTrue(name, mWindow.getBackground() instanceof GroundArt);
+                Screens.save(name + (day ? "-day" : "-night"), mWindow);
+            }
+        }
+    }
+
+    /** The stopwatch has the dial of the gauges too, and it changes at once. */
+    @Test
+    public void theStopwatchHasTheChosenDial() throws Exception {
+        start(null);
+        open(CarPages.STOPWATCH);
+        java.util.List<String> styles = new java.util.ArrayList<>(java.util.Arrays.asList("arc", "segments", "needle", "bar", "digital"));
+        styles.addAll(java.util.Arrays.asList(BRANDS));
+        for (boolean day : new boolean[]{false, true}) {
+            light(day);
+            for (String style : styles) {
+                mStored.edit().putString("gaugeStyle", style).commit();
+                settle();
+                assertTrue(style, mWindow.findViewById(R.id.faceStopWatch).isShown());
+                assertFalse(style, mWindow.findViewById(R.id.dialMeasStopWatch).isShown());
+                assertFalse(style, mWindow.findViewById(R.id.textSeconds).isShown());
+                Screens.save("stopwatch-" + style + (day ? "-day" : "-night"), mWindow);
+            }
+            mStored.edit().putString("gaugeStyle", "theme").commit();
+            settle();
+            assertFalse(mWindow.findViewById(R.id.faceStopWatch).isShown());
+            assertTrue(mWindow.findViewById(R.id.dialMeasStopWatch).isShown());
+        }
+        mStored.edit().putString("gaugeStyle", "ferrari").commit();
+        mWindow.findViewById(R.id.imgbtnSwStart).performClick();
+        pass(23000);
+        assertEquals("23", ((android.widget.TextView) mWindow.findViewById(R.id.textSeconds)).getText().toString());
+        assertEquals(23, face(R.id.faceStopWatch).value(), 0.1f);
+        Screens.save("stopwatch-running", mWindow);
+    }
+
+    /** Automatic follows Android Auto. The other two do not. */
+    @Test
+    public void lightAndDarkCanBeFixed() {
+        start(null);
+        for (boolean day : new boolean[]{false, true}) {
+            light(day);
+            assertEquals(day, CarLook.isDay(mContext));
+            mStored.edit().putString("carLight", "light").commit();
+            assertTrue(CarLook.isDay(mContext));
+            mStored.edit().putString("carLight", "dark").commit();
+            assertFalse(CarLook.isDay(mContext));
+            mStored.edit().remove("carLight").commit();
+        }
+    }
+
+    /** The pictures have a light version as well. */
+    @Test
+    public void everyPictureBackgroundTurnsLight() throws Exception {
+        values(FOUR);
+        start(null);
+        open(CarPages.GAUGES);
+        for (String name : mContext.getResources().getStringArray(R.array.backgrounds)) {
+            if (GroundArt.NAMES.contains(name)) {
+                continue;
+            }
+            mStored.edit().putString("selectedBackground", name).commit();
+            light(true);
+            sample();
+            Screens.save("ground-picture-" + name + "-day", mWindow);
+        }
+    }
+
+    /** Puts what the car sends into the 3D page. */
+    private void drive(String key, Object value) throws Exception {
+        java.lang.reflect.Method take = Car3dFragment.class.getDeclaredMethod("take", java.util.Map.class);
+        take.setAccessible(true);
+        take.invoke(car(), java.util.Collections.singletonMap(key, value));
+        pass(1000);
+    }
+
+    private DriveDial driveDial() {
+        android.view.ViewGroup frame = (android.view.ViewGroup) car().requireView();
+        for (int i = 0; i < frame.getChildCount(); i++) {
+            if (frame.getChildAt(i) instanceof DriveDial) {
+                return (DriveDial) frame.getChildAt(i);
+            }
+        }
+        throw new AssertionError("no dial");
+    }
+
+    /** The 3D page has the dial that is chosen for the gauges, and only while the car drives. */
+    @Test
+    public void the3dPageHasTheChosenDial() throws Exception {
+        start(null);
+        assertEquals(View.INVISIBLE, driveDial().getVisibility());
+        page("ready");
+        drive("engineSpeed", 2400f);
+        drive("vehicleSpeed", 48f);
+        drive("currentGear", "Gear3");
+        assertEquals("the page has not asked for it", View.INVISIBLE, driveDial().getVisibility());
+        drivingIs(true);
+        assertEquals(View.VISIBLE, driveDial().getVisibility());
+        com.github.anastr.speedviewlib.SpeedView pictures = driveDial().findViewById(R.id.drive_dial);
+        GaugeFace drawn = (GaugeFace) ((android.widget.ImageView) driveDial().findViewById(R.id.drive_face)).getDrawable();
+        assertEquals(View.VISIBLE, pictures.getVisibility());
+        assertEquals(2.4f, pictures.getSpeed(), 0.05f);
+        assertEquals(2.4f, drawn.value(), 0.01f);
+        java.util.List<String> styles = new java.util.ArrayList<>(java.util.Arrays.asList("theme", "arc", "segments", "needle", "bar", "digital"));
+        styles.addAll(java.util.Arrays.asList(BRANDS));
+        for (boolean day : new boolean[]{false, true}) {
+            light(day);
+            for (String style : styles) {
+                mStored.edit().putString("gaugeStyle", style).commit();
+                settle();
+                assertEquals("the gear stays when a setting changes", "3", drawn().label());
+                assertEquals(style, style.equals("theme"), driveDial().findViewById(R.id.drive_dial).getVisibility() == View.VISIBLE);
+                Screens.save("drive-" + style + (day ? "-day" : "-night"), driveDial());
+            }
+        }
+        assertEquals("a square of 209 on a stage of 480", 209 * 0.8f, driveDial().getWidth() * driveDial().getScaleX(), 0.5f);
+        drivingIs(false);
+        assertEquals(View.INVISIBLE, driveDial().getVisibility());
+        drivingIs(true);
+        page("failed", "test");
+        assertEquals("not over the message", View.INVISIBLE, driveDial().getVisibility());
+    }
+
+    private GaugeFace drawn() {
+        return (GaugeFace) ((android.widget.ImageView) driveDial().findViewById(R.id.drive_face)).getDrawable();
+    }
+
+    private void drivingIs(boolean on) throws Exception {
+        Object bridge = shadow().getJavascriptInterface("Android");
+        java.lang.reflect.Method call = bridge.getClass().getMethod("dial", boolean.class);
+        call.setAccessible(true);
+        call.invoke(bridge, on);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
     }
 
     @Test

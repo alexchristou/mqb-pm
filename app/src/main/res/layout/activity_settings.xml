@@ -32,6 +32,9 @@
                     android:elevation="0dp"
                     app:layout_collapseMode="pin" />
             </com.google.android.material.appbar.CollapsingToolbarLayout>
+
+            <!-- Without scroll flags, so it stays when the title above it gets small. -->
+            <include layout="@layout/car_preview" />
         </com.google.android.material.appbar.AppBarLayout>
 
         <FrameLayout

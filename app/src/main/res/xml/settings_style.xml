@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How the car screen looks. What it shows is in settings_content.xml. -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="@string/ui_group_look">
+        <com.mqbcoding.stats.DialPreference
+            android:key="ui_dial_style"
+            android:persistent="false"
+            android:title="@string/ui_dial_style"
+            app:pickerStyle="images" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="gaugeColour"
+            android:title="@string/ui_gauge_colour"
+            android:entries="@array/gaugeColourEntries"
+            android:entryValues="@array/gaugeColourValues"
+            app:unsetValue="theme" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="selectedBackground"
+            android:title="@string/pref_background"
+            android:entries="@array/backgroundstrings"
+            android:entryValues="@array/backgrounds"
+            app:pickerStyle="images"
+            app:pickerImages="@array/thumbs_backgrounds"
+            app:unsetValue="background_incar_black" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="selectedFont"
+            android:title="@string/pref_font"
+            android:entries="@array/fontEntries"
+            android:entryValues="@array/fontValues"
+            app:pickerStyle="fonts"
+            app:unsetValue="segments" />
+        <com.mqbcoding.stats.ChoicePreference
+            android:key="carLight"
+            android:title="@string/ui_light"
+            android:entries="@array/carLightEntries"
+            android:entryValues="@array/carLightValues"
+            app:unsetValue="auto" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_dial_options">
+        <SwitchPreferenceCompat
+            android:key="ticksActive"
+            android:defaultValue="false"
+            android:title="@string/pref_ticks"
+            android:summaryOn="@string/pref_ticks_on"
+            android:summaryOff="@string/pref_ticks_off" />
+        <SwitchPreferenceCompat
+            android:key="highVisActive"
+            android:defaultValue="false"
+            android:title="@string/pref_highvis"
+            android:summaryOn="@string/pref_highvis_on"
+            android:summaryOff="@string/pref_highvis_off" />
+        <SwitchPreferenceCompat
+            android:key="ambientActive"
+            android:defaultValue="false"
+            android:title="@string/pref_ambient"
+            android:summaryOn="@string/pref_ambient_on"
+            android:summaryOff="@string/pref_ambient_off" />
+        <SwitchPreferenceCompat
+            android:key="accurateActive"
+            android:defaultValue="false"
+            android:title="@string/pref_accurate"
+            android:summaryOn="@string/pref_accurate_on"
+            android:summaryOff="@string/pref_accurate_off" />
+        <SwitchPreferenceCompat
+            android:key="stagingActive"
+            android:defaultValue="true"
+            android:title="@string/pref_staging_title"
+            android:summaryOn="@string/pref_staging_summary"
+            android:summaryOff="@string/pref_staging_summary_off" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/car3d_title">
+        <EditTextPreference
+            android:key="car3dPlate"
+            android:defaultValue=""
+            android:title="@string/car3d_plate" />
+        <EditTextPreference
+            android:key="car3dCountry"
+            android:defaultValue="GR"
+            android:title="@string/car3d_country" />
+        <SwitchPreferenceCompat
+            android:key="car3dNeon"
+            android:defaultValue="false"
+            android:title="@string/car3d_neon" />
+        <com.mqbcoding.stats.ColourPreference
+            android:key="car3dNeonColour"
+            android:defaultValue="#2F7BFF"
+            android:dependency="car3dNeon"
+            android:title="@string/car3d_neon_colour" />
+        <SwitchPreferenceCompat
+            android:key="car3dIndicators"
+            android:defaultValue="true"
+            android:title="@string/car3d_indicators" />
+        <SwitchPreferenceCompat
+            android:key="car3dLights"
+            android:defaultValue="true"
+            android:title="@string/car3d_lights" />
+        <SwitchPreferenceCompat
+            android:key="car3dLean"
+            android:defaultValue="true"
+            android:title="@string/car3d_lean" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/ui_group_pages">
+        <SwitchPreferenceCompat
+            android:key="statsTwoColumns"
+            android:defaultValue="false"
+            android:summary="@string/ui_stats_columns_summary"
+            android:title="@string/ui_stats_columns" />
+        <SwitchPreferenceCompat
+            android:key="proximityActive"
+            android:defaultValue="false"
+            android:title="@string/pref_proximity"
+            android:summaryOn="@string/pref_proximity_on"
+            android:summaryOff="@string/pref_proximity_off" />
+    </PreferenceCategory>
+</PreferenceScreen>

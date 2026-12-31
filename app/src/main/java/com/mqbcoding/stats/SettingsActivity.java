@@ -77,6 +77,10 @@ public class SettingsActivity extends AppCompatActivity {
         }
     };
 
+    private CarPreview mPreview;
+    private final SharedPreferences.OnSharedPreferenceChangeListener mPreviewListener =
+            (preferences, key) -> mPreview.show(preferences, mScreen);
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         DynamicColors.applyToActivityIfAvailable(this);
@@ -94,6 +98,8 @@ public class SettingsActivity extends AppCompatActivity {
         mCredential = app.getGoogleCredential();
         PreferenceManager.getDefaultSharedPreferences(this)
                 .registerOnSharedPreferenceChangeListener(mUploadListener);
+        PreferenceManager.getDefaultSharedPreferences(this)
+                .registerOnSharedPreferenceChangeListener(mPreviewListener);
 
         handleIntent();
     }
@@ -102,6 +108,8 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onDestroy() {
         PreferenceManager.getDefaultSharedPreferences(this)
                 .unregisterOnSharedPreferenceChangeListener(mUploadListener);
+        PreferenceManager.getDefaultSharedPreferences(this)
+                .unregisterOnSharedPreferenceChangeListener(mPreviewListener);
         super.onDestroy();
     }
 
@@ -110,6 +118,16 @@ public class SettingsActivity extends AppCompatActivity {
         mCollapsingBar = findViewById(R.id.collapsing_bar);
         mToolbar = findViewById(R.id.toolbar);
         mBottomNav = findViewById(R.id.bottom_nav);
+        View preview = findViewById(R.id.car_preview);
+        mPreview = new CarPreview(preview, key ->
+                ((SettingsFragment) getSupportFragmentManager().findFragmentByTag(mScreen.name())).pick(key));
+        if (getResources().getConfiguration().screenHeightDp < 480) {
+            // On its side a phone has no room for both, so there it scrolls away and comes back.
+            ((AppBarLayout.LayoutParams) preview.getLayoutParams()).setScrollFlags(
+                    AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL | AppBarLayout.LayoutParams.SCROLL_FLAG_ENTER_ALWAYS);
+            ((AppBarLayout.LayoutParams) mCollapsingBar.getLayoutParams()).setScrollFlags(
+                    AppBarLayout.LayoutParams.SCROLL_FLAG_SCROLL);
+        }
 
         // The bars look after top and bottom themselves. This keeps the sides clear of cut-outs.
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.settings_root), (view, insets) -> {
@@ -122,21 +140,21 @@ public class SettingsActivity extends AppCompatActivity {
         mBack = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
-                showScreen(mScreen.isInsideMore() ? SettingsScreen.MORE : SettingsScreen.GAUGES);
+                showScreen(mScreen.isInsideMore() ? SettingsScreen.MORE : SettingsScreen.CONTENT);
             }
         };
         getOnBackPressedDispatcher().addCallback(this, mBack);
-        showScreen(state == null ? SettingsScreen.GAUGES
-                : SettingsScreen.valueOf(state.getString(STATE_SCREEN, SettingsScreen.GAUGES.name())));
+        showScreen(state == null ? SettingsScreen.CONTENT
+                : SettingsScreen.valueOf(state.getString(STATE_SCREEN, SettingsScreen.CONTENT.name())));
 
         mBottomNav.setOnItemSelectedListener(item -> {
             if (item.getItemId() == mScreen.tab) {
                 return true;
             }
-            if (item.getItemId() == R.id.tab_gauges) {
-                showScreen(SettingsScreen.GAUGES);
-            } else if (item.getItemId() == R.id.tab_appearance) {
-                showScreen(SettingsScreen.APPEARANCE);
+            if (item.getItemId() == R.id.tab_content) {
+                showScreen(SettingsScreen.CONTENT);
+            } else if (item.getItemId() == R.id.tab_style) {
+                showScreen(SettingsScreen.STYLE);
             } else if (item.getItemId() == R.id.tab_alerts) {
                 showScreen(SettingsScreen.ALERTS);
             } else {
@@ -175,12 +193,13 @@ public class SettingsActivity extends AppCompatActivity {
         change.commitNow();
 
         mCollapsingBar.setTitle(getString(screen.title));
+        mPreview.show(PreferenceManager.getDefaultSharedPreferences(this), screen);
         mBottomNav.getMenu().findItem(screen.tab).setChecked(true);
         boolean inside = screen.isInsideMore();
         mToolbar.setNavigationIcon(inside ? AppCompatResources.getDrawable(this, R.drawable.ui_ic_back) : null);
         mToolbar.setNavigationContentDescription(inside ? getString(R.string.ui_back) : null);
         mToolbar.setNavigationOnClickListener(inside ? v -> showScreen(SettingsScreen.MORE) : null);
-        mBack.setEnabled(screen != SettingsScreen.GAUGES);
+        mBack.setEnabled(screen != SettingsScreen.CONTENT);
 
         RecyclerView list = currentList();
         mAppBar.setLiftOnScrollTargetView(list);

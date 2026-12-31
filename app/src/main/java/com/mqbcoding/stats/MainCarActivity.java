@@ -1,8 +1,10 @@
 package com.mqbcoding.stats;
 
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
+import android.util.Log;
 
 import com.google.android.apps.auto.sdk.CarActivity;
 import com.google.android.apps.auto.sdk.DrawerCallback;
@@ -22,6 +24,7 @@ public class MainCarActivity extends CarActivity {
     private SharedPreferences preferences;
     private String selectedBackground;
     private String selectedTheme;
+    private boolean mDay;
     private CarPages mPages;
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener =
             (sharedPreferences, key) -> preferenceChangeHandler();
@@ -37,17 +40,35 @@ public class MainCarActivity extends CarActivity {
         preferences.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener);
     }
 
+    /** Android Auto has changed between light and dark. Everything stays where it is. */
+    @Override
+    public void onConfigurationChanged(Configuration changed) {
+        super.onConfigurationChanged(changed);
+        if (preferences != null) {
+            preferenceChangeHandler();
+        }
+    }
+
     private void preferenceChangeHandler() {
-        String readedBackground = preferences.getString("selectedBackground", "Black");
-        if (!readedBackground.equals(selectedBackground)) {
-            selectedBackground = readedBackground;
-            findViewById(R.id.car_screen).setBackground(CarLook.background(this, selectedBackground));
+        boolean day = CarLook.isDay(this);
+        boolean changed = day != mDay || selectedTheme == null;
+        mDay = day;
+        if (changed) {
+            Log.i("MainCarActivity", "Android Auto is " + (day ? "light" : "dark"));
         }
 
+        String readedBackground = preferences.getString("selectedBackground", "Black");
+        boolean otherGround = changed || !readedBackground.equals(selectedBackground);
+        selectedBackground = readedBackground;
+
         String readedTheme = preferences.getString("selectedTheme", "VW GTI");
-        if (!readedTheme.equals(selectedTheme)) {
+        boolean otherTheme = !readedTheme.equals(selectedTheme);
+        if (otherTheme) {
             selectedTheme = readedTheme;
             setTheme(CarLook.themeStyle(selectedTheme));
+        }
+        if (otherTheme || changed) {
+            CarLook.wear(this);
             if (mPages != null) {
                 mPages.redraw();
             }
@@ -57,6 +78,9 @@ public class MainCarActivity extends CarActivity {
                             SYSTEM_UI_FLAG_HIDE_NAVIGATION |
                             SYSTEM_UI_FLAG_IMMERSIVE | SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
             setIgnoreConfigChanges(0xFFFF);
+        }
+        if (otherGround) {
+            findViewById(R.id.car_screen).setBackground(CarLook.ground(this, selectedBackground));
         }
     }
 
@@ -68,6 +92,7 @@ public class MainCarActivity extends CarActivity {
         }
         super.onCreate(bundle);
         setTheme(CarLook.themeStyle("VW GTI"));
+        CarLook.wear(this);
         setContentView(R.layout.activity_car_main);
         preferences = PreferenceManager.getDefaultSharedPreferences(this);
         preferenceChangeHandler();

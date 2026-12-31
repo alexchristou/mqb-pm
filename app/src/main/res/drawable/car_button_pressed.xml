@@ -2,14 +2,14 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
-            <solid android:color="#FF16161A" />
+            <solid android:color="?attr/carButtonFill" />
             <corners android:radius="20dp" />
         </shape>
     </item>
     <item>
         <shape>
-            <solid android:color="@color/car_button_pressed" />
-            <stroke android:width="3dp" android:color="@android:color/white" />
+            <solid android:color="?attr/carButtonPressed" />
+            <stroke android:width="3dp" android:color="?attr/carText" />
             <corners android:radius="20dp" />
         </shape>
     </item>

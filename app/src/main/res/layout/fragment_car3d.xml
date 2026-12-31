@@ -4,6 +4,8 @@
     android:layout_height="match_parent"
     android:background="#07090B">
 
+    <!-- The colours follow Android Auto, see Car3dFragment.showLook -->
+
     <TextView
         android:id="@+id/car3d_message"
         android:layout_width="wrap_content"

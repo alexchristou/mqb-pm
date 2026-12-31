@@ -8,6 +8,15 @@
     <attr name="themedBlankDialBackground" format="reference" />
     <attr name="themedStopWatchBackground" format="reference" />
     <attr name="themedNeedleColor" format="reference" />
+    <!-- Dark or light, as Android Auto is. Set by CarNight and CarDay in styles.xml -->
+    <attr name="carText" format="color" />
+    <attr name="carTextQuiet" format="color" />
+    <attr name="carPanel" format="color" />
+    <attr name="carEdge" format="color" />
+    <attr name="carButtonFill" format="color" />
+    <attr name="carButtonEdge" format="color|reference" />
+    <attr name="carButtonPressed" format="color|reference" />
+    <attr name="carThumb" format="color" />
 
 
 

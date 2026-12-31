@@ -79,7 +79,6 @@
     <string name="pref_ambient">Kolory otoczenia</string>
     <string name="pref_ambient_off">Nie korzystaj z czujnika kolorów (jeżeli auto go posiada)</string>
     <string name="pref_ambient_on">Korzystaj z czujnika kolorów (jeżeli auto go posiada).</string>
-    <string name="pref_appearance">Wygląd</string>
     <string name="pref_bigquery_dataset_title">Nazwa Dataset\'u</string>
     <string name="pref_bigquery_project_id_title">ID Projektu</string>
     <string name="pref_bigquery_reupload_last_failed">Wystąpił błąd podczas wysyłania ponownego plików.</string>

@@ -25,7 +25,7 @@
             android:text="@string/ui_back"
             android:textAllCaps="false"
             android:textAppearance="@style/CarBody2"
-            android:textColor="@android:color/white" />
+            android:textColor="?attr/carText" />
 
         <TextView
             android:id="@+id/fragment_item_details_tv_itemName_value"
@@ -38,7 +38,7 @@
             android:scrollHorizontally="true"
             android:singleLine="true"
             android:textAppearance="@style/CarBody2"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/carText"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -67,7 +67,7 @@
                 android:layout_weight="1"
                 android:text="@string/item_details_current"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="#B3FFFFFF" />
+                android:textColor="?attr/carTextQuiet" />
 
             <TextView
                 android:id="@+id/fragment_item_details_tv_currentValue_value"
@@ -76,7 +76,7 @@
                 android:maxWidth="320dp"
                 android:maxLines="1"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="@android:color/white"
+                android:textColor="?attr/carText"
                 android:textSize="40sp"
                 android:textStyle="bold" />
 
@@ -87,7 +87,7 @@
                 android:layout_marginStart="8dp"
                 android:maxLines="1"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="#B3FFFFFF" />
+                android:textColor="?attr/carTextQuiet" />
         </LinearLayout>
 
         <LinearLayout
@@ -104,7 +104,7 @@
                 android:layout_weight="1"
                 android:text="@string/item_details_minimum"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="#B3FFFFFF" />
+                android:textColor="?attr/carTextQuiet" />
 
             <TextView
                 android:id="@+id/fragment_item_details_tv_minVal_value"
@@ -113,7 +113,7 @@
                 android:maxWidth="320dp"
                 android:maxLines="1"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="@android:color/white" />
+                android:textColor="?attr/carText" />
 
             <TextView
                 android:id="@+id/fragment_item_details_tv_minVal_unit"
@@ -122,7 +122,7 @@
                 android:layout_marginStart="8dp"
                 android:maxLines="1"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="#B3FFFFFF" />
+                android:textColor="?attr/carTextQuiet" />
         </LinearLayout>
 
         <LinearLayout
@@ -139,7 +139,7 @@
                 android:layout_weight="1"
                 android:text="@string/item_details_maximum"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="#B3FFFFFF" />
+                android:textColor="?attr/carTextQuiet" />
 
             <TextView
                 android:id="@+id/fragment_item_details_tv_maxVal_value"
@@ -148,7 +148,7 @@
                 android:maxWidth="320dp"
                 android:maxLines="1"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="@android:color/white" />
+                android:textColor="?attr/carText" />
 
             <TextView
                 android:id="@+id/fragment_item_details_tv_maxVal_unit"
@@ -157,7 +157,7 @@
                 android:layout_marginStart="8dp"
                 android:maxLines="1"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="#B3FFFFFF" />
+                android:textColor="?attr/carTextQuiet" />
         </LinearLayout>
 
         <LinearLayout
@@ -174,7 +174,7 @@
                 android:layout_weight="1"
                 android:text="@string/item_details_resolution"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="#B3FFFFFF" />
+                android:textColor="?attr/carTextQuiet" />
 
             <TextView
                 android:id="@+id/fragment_item_details_tv_resVal_value"
@@ -183,7 +183,7 @@
                 android:maxWidth="320dp"
                 android:maxLines="1"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="@android:color/white" />
+                android:textColor="?attr/carText" />
 
             <TextView
                 android:id="@+id/fragment_item_details_tv_resVal_unit"
@@ -192,7 +192,7 @@
                 android:layout_marginStart="8dp"
                 android:maxLines="1"
                 android:textAppearance="@style/CarBody2"
-                android:textColor="#B3FFFFFF" />
+                android:textColor="?attr/carTextQuiet" />
         </LinearLayout>
 
         <TextView
@@ -203,7 +203,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:textAppearance="@style/CarBody2"
-            android:textColor="#B3FFFFFF"
+            android:textColor="?attr/carTextQuiet"
             android:textSize="22sp" />
     </LinearLayout>
 </LinearLayout>

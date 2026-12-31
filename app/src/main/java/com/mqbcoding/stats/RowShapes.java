@@ -27,8 +27,36 @@ class RowShapes extends RecyclerView.ItemDecoration {
     private final SparseIntArray mShapes = new SparseIntArray();
     private int mKnownCount = -1;
 
-    RowShapes(PreferenceGroup screen) {
+    private RowShapes(PreferenceGroup screen) {
         mScreen = screen;
+    }
+
+    /** One row can come while another goes, so the number of rows does not tell that the groups are different. */
+    static void on(RecyclerView list, PreferenceGroup screen) {
+        RowShapes shapes = new RowShapes(screen);
+        list.addItemDecoration(shapes);
+        list.getAdapter().registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+            @Override
+            public void onChanged() {
+                shapes.mKnownCount = -1;
+                list.post(list::invalidateItemDecorations);
+            }
+
+            @Override
+            public void onItemRangeInserted(int start, int count) {
+                onChanged();
+            }
+
+            @Override
+            public void onItemRangeRemoved(int start, int count) {
+                onChanged();
+            }
+
+            @Override
+            public void onItemRangeMoved(int from, int to, int count) {
+                onChanged();
+            }
+        });
     }
 
     @Override
@@ -70,7 +98,6 @@ class RowShapes extends RecyclerView.ItemDecoration {
             }
             boolean row = preference != null
                     && !(preference instanceof PreferenceGroup)
-                    && !(preference instanceof CarPreviewPreference)
                     && !"threeGauges".equals(preference.getKey());
             if (row) {
                 int position = positions.getPreferenceAdapterPosition(preference);

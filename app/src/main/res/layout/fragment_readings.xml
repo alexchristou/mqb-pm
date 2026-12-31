@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/car_panel"
-        android:divider="#33FFFFFF"
+        android:divider="?attr/carEdge"
         android:dividerHeight="1dp"
         android:listSelector="@android:color/transparent"
         android:paddingStart="24dp"
@@ -41,6 +41,6 @@
         android:gravity="center"
         android:text="@string/car_waiting_for_data"
         android:textAppearance="@style/CarBody1"
-        android:textColor="@android:color/white"
+        android:textColor="?attr/carText"
         android:visibility="gone" />
 </FrameLayout>

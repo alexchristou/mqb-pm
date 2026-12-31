@@ -13,7 +13,7 @@
         android:layout_width="44dp"
         android:layout_height="wrap_content"
         android:maxLines="1"
-        android:textColor="#B3FFFFFF"
+        android:textColor="?attr/carTextQuiet"
         android:textSize="22sp" />
 
     <TextView
@@ -24,7 +24,7 @@
         android:layout_weight="1"
         android:fontFeatureSettings="tnum"
         android:maxLines="1"
-        android:textColor="@android:color/white"
+        android:textColor="?attr/carText"
         android:textSize="26sp"
         android:textStyle="bold" />
 
@@ -36,6 +36,6 @@
         android:layout_marginStart="12dp"
         android:fontFeatureSettings="tnum"
         android:maxLines="1"
-        android:textColor="#B3FFFFFF"
+        android:textColor="?attr/carTextQuiet"
         android:textSize="22sp" />
 </LinearLayout>

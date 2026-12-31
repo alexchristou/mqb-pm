@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="#CCFFFFFF"
+        android:textColor="?attr/carTextQuiet"
         android:textSize="20sp" />
 
     <LinearLayout
@@ -31,7 +31,7 @@
             android:ellipsize="end"
             android:maxWidth="260dp"
             android:maxLines="1"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/carText"
             android:textSize="30sp"
             android:textStyle="bold" />
 
@@ -42,7 +42,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:maxLines="1"
-            android:textColor="#B3FFFFFF"
+            android:textColor="?attr/carTextQuiet"
             android:textSize="22sp" />
     </LinearLayout>
 </LinearLayout>

@@ -45,7 +45,6 @@
     <string name="kick_uploads_nothing_to_do">Todas las subidas completadas.</string>
     <string name="notification_oil_text">Se alcanzó la temperatura operacional del aceite motor.</string>
     <string name="notification_oil_title">Temperatura del aceite</string>
-    <string name="pref_appearance">Apariencia</string>
     <string name="pref_bigquery_dataset_title">Nombre del dato</string>
     <string name="pref_bigquery_project_id_title">Nombre del proyecto</string>
     <string name="pref_bigquery_reupload_last_failed">Fallo al iniciar resubida del último registro.</string>
